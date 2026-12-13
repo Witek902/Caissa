@@ -49,23 +49,6 @@ INLINE Color CodeToColor(const uint8_t code)
     return static_cast<Color>(code >> 3);
 }
 
-Bitboard GetEmptyBoardAttacks(const Piece piece, const Color color, const Square square)
-{
-    switch (piece)
-    {
-    case Piece::Pawn:
-        // pawns never stand on the first or the last rank
-        if (square.Rank() == 0 || square.Rank() == 7)
-            return 0;
-        return Bitboard::GetPawnAttacks(square, color);
-    case Piece::Knight: return Bitboard::GetKnightAttacks(square);
-    case Piece::Bishop: return Bitboard::GenerateBishopAttacks(square, 0);
-    case Piece::Rook:   return Bitboard::GenerateRookAttacks(square, 0);
-    case Piece::Queen:  return Bitboard::GenerateQueenAttacks(square, 0);
-    default:            return 0;
-    }
-}
-
 INLINE Bitboard GetPieceAttacks(const Piece piece, const Color color, const Square square, const Bitboard occupied)
 {
     switch (piece)
@@ -77,6 +60,14 @@ INLINE Bitboard GetPieceAttacks(const Piece piece, const Color color, const Squa
     case Piece::Queen:  return Bitboard::GenerateQueenAttacks(square, occupied);
     default:            return 0;
     }
+}
+
+Bitboard GetEmptyBoardAttacks(const Piece piece, const Color color, const Square square)
+{
+    // pawns never stand on the first or the last rank
+    if (piece == Piece::Pawn && (square.Rank() == 0 || square.Rank() == 7))
+        return 0;
+    return GetPieceAttacks(piece, color, square, 0);
 }
 
 constexpr uint32_t PieceBit(const Piece piece)
@@ -297,8 +288,45 @@ NO_INLINE void AppendScalarThreatDeltas(const Position& before, const Position& 
 // A 256-bit vector holds 4 directions, one per 64-bit lane.
 static constexpr uint32_t NumDirections = 8;
 
-// square of each slot, 0x80 if off the board
-alignas(32) uint8_t s_slotSquares[64][64];
+template<uint32_t Size>
+struct alignas(Size < 32 ? Size : 32) ByteTable
+{
+    uint8_t values[Size];
+};
+
+INLINE __m256i Load32(const uint8_t* bytes)
+{
+    return _mm256_load_si256(reinterpret_cast<const __m256i*>(bytes));
+}
+
+INLINE __m256i Broadcast16(const uint8_t* bytes)
+{
+    return _mm256_broadcastsi128_si256(_mm_load_si128(reinterpret_cast<const __m128i*>(bytes)));
+}
+
+// the 64 slot squares of each square, 0x80 for off-board slots
+constexpr ByteTable<64 * 64> MakeSlotSquares()
+{
+    // (file, rank) offsets of the knight slot and of one ray step in each direction
+    constexpr int32_t knightOffsets[NumDirections][2] = { { -1, 2 }, { 1, 2 }, { 2, 1 }, { 2, -1 }, { 1, -2 }, { -1, -2 }, { -2, -1 }, { -2, 1 } };
+    constexpr int32_t rayOffsets[NumDirections][2] = { { 0, 1 }, { 1, 1 }, { 1, 0 }, { 1, -1 }, { 0, -1 }, { -1, -1 }, { -1, 0 }, { -1, 1 } };
+
+    ByteTable<64 * 64> table{};
+    for (int32_t square = 0; square < 64; ++square)
+    {
+        for (uint32_t slot = 0; slot < 64; ++slot)
+        {
+            const uint32_t d = slot / 8;
+            const int32_t step = slot % 8;
+            const int32_t file = square % 8 + (step ? step * rayOffsets[d][0] : knightOffsets[d][0]);
+            const int32_t rank = square / 8 + (step ? step * rayOffsets[d][1] : knightOffsets[d][1]);
+            table.values[64 * square + slot] = (uint8_t)((file >= 0 && file < 8 && rank >= 0 && rank < 8) ? file + 8 * rank : 0x80);
+        }
+    }
+    return table;
+}
+
+static constexpr ByteTable<64 * 64> c_slotSquares = MakeSlotSquares();
 
 // one-hot attacker classes
 static constexpr uint8_t c_classWhitePawn = 0x01;
@@ -326,30 +354,6 @@ constexpr bool IsPieceCode(const uint32_t code)
     return (code & 7) >= (uint32_t)Piece::Pawn && (code & 7) <= (uint32_t)Piece::King;
 }
 
-struct alignas(32) SlotBytes
-{
-    uint8_t values[64];
-};
-
-// per slot: the classes of the pieces attacking the center square from there
-constexpr SlotBytes MakeAttackerSlotClasses()
-{
-    SlotBytes table{};
-    for (uint32_t d = 0; d < NumDirections; ++d)
-    {
-        table.values[8 * d] = c_classKnight;
-        for (uint32_t step = 1; step < 8; ++step)
-            table.values[8 * d + step] = c_classQueen | ((d & 1) ? c_classBishop : c_classRook);
-    }
-    table.values[8 * 1 + 1] |= c_classBlackPawn;
-    table.values[8 * 7 + 1] |= c_classBlackPawn;
-    table.values[8 * 3 + 1] |= c_classWhitePawn;
-    table.values[8 * 5 + 1] |= c_classWhitePawn;
-    return table;
-}
-
-static constexpr SlotBytes c_attackerSlotClasses = MakeAttackerSlotClasses();
-
 // the slots a piece on the center square attacks, one bit per slot
 constexpr uint64_t OutgoingSlots(const uint32_t code)
 {
@@ -370,58 +374,62 @@ constexpr uint64_t OutgoingSlots(const uint32_t code)
     }
 }
 
-struct alignas(32) OutgoingSlotMasks
+// per code: byte masks of the slots it attacks
+constexpr ByteTable<NumPieceCodes * 64> MakeOutgoingSlotMasks()
 {
-    uint8_t values[NumPieceCodes][64];
-};
-
-constexpr OutgoingSlotMasks MakeOutgoingSlotMasks()
-{
-    OutgoingSlotMasks table{};
+    ByteTable<NumPieceCodes * 64> table{};
     for (uint32_t code = 0; code < NumPieceCodes; ++code)
     {
         for (uint32_t slot = 0; slot < 64; ++slot)
-            table.values[code][slot] = ((OutgoingSlots(code) >> slot) & 1) ? 0xFF : 0;
+            table.values[64 * code + slot] = ((OutgoingSlots(code) >> slot) & 1) ? 0xFF : 0;
     }
     return table;
 }
 
-static constexpr OutgoingSlotMasks c_outgoingSlotMasks = MakeOutgoingSlotMasks();
-
-struct alignas(16) CodeBytes
+// per slot: the classes of the pieces attacking the center square from there, the slots the same piece of the
+// other color attacks from the center
+constexpr ByteTable<64> MakeAttackerSlotClasses()
 {
-    uint8_t values[NumPieceCodes];
-};
-
-// Per focus piece type: bit 7 set for any piece, bit 6 if the focus piece has a feature against it,
-// bits 0-5 its class if it has a feature against the focus piece.
-constexpr CodeBytes MakeFocusBits(const uint32_t focus)
-{
-    CodeBytes table{};
+    ByteTable<64> table{};
     for (uint32_t code = 0; code < NumPieceCodes; ++code)
     {
-        if (!IsPieceCode(code))
-            continue;
-        const uint32_t piece = code & 7;
-        table.values[code] = 0x80;
-        if (c_victimSlot[focus][piece] >= 0)
-            table.values[code] |= 0x40;
-        if (c_victimSlot[piece][focus] >= 0)
-            table.values[code] |= PieceClass(code);
+        for (uint32_t slot = 0; slot < 64; ++slot)
+        {
+            if ((OutgoingSlots(code ^ 8) >> slot) & 1)
+                table.values[slot] |= PieceClass(code);
+        }
     }
     return table;
 }
 
-static constexpr CodeBytes c_focusBits[NumPieceTypes] =
+// Per focus piece type, then code: bit 7 set for any piece, bit 6 if the focus piece has a feature against it,
+// bits 0-5 its class if it has a feature against the focus piece.
+constexpr ByteTable<NumPieceTypes * NumPieceCodes> MakeFocusBits()
 {
-    MakeFocusBits(0), MakeFocusBits(1), MakeFocusBits(2), MakeFocusBits(3), MakeFocusBits(4), MakeFocusBits(5), MakeFocusBits(6),
-};
+    ByteTable<NumPieceTypes * NumPieceCodes> table{};
+    for (uint32_t focus = 0; focus < NumPieceTypes; ++focus)
+    {
+        for (uint32_t code = 0; code < NumPieceCodes; ++code)
+        {
+            const uint32_t piece = code & 7;
+            if (!IsPieceCode(code))
+                continue;
+            uint8_t& bits = table.values[NumPieceCodes * focus + code];
+            bits = 0x80;
+            if (c_victimSlot[focus][piece] >= 0)
+                bits |= 0x40;
+            if (c_victimSlot[piece][focus] >= 0)
+                bits |= PieceClass(code);
+        }
+    }
+    return table;
+}
 
 // Slider threats through an emptied square: slider bits 0x02 queen, 0x04 rook, 0x08 bishop; victim bits 0x02,
 // 0x04, 0x08 if a queen, rook, bishop has a feature against the piece. Their AND is non-zero for a feature.
-constexpr CodeBytes MakeSliderBits(const bool victim)
+constexpr ByteTable<NumPieceCodes> MakeSliderBits(const bool victim)
 {
-    CodeBytes table{};
+    ByteTable<NumPieceCodes> table{};
     for (uint32_t code = 0; code < NumPieceCodes; ++code)
     {
         if (!IsPieceCode(code))
@@ -437,8 +445,31 @@ constexpr CodeBytes MakeSliderBits(const bool victim)
     return table;
 }
 
-static constexpr CodeBytes c_sliderBits = MakeSliderBits(false);
-static constexpr CodeBytes c_victimBits = MakeSliderBits(true);
+// dword position of each direction's record after PackDirections
+static constexpr uint8_t c_packedPositions[NumDirections] = { 0, 1, 4, 5, 2, 3, 6, 7 };
+
+// per 8-bit direction mask: vpermd indices moving the records of its directions to the front
+constexpr ByteTable<256 * 8> MakeCompactIndices()
+{
+    ByteTable<256 * 8> table{};
+    for (uint32_t mask = 0; mask < 256; ++mask)
+    {
+        uint32_t n = 0;
+        for (uint32_t d = 0; d < NumDirections; ++d)
+        {
+            if (mask & (1u << d))
+                table.values[8 * mask + n++] = c_packedPositions[d];
+        }
+    }
+    return table;
+}
+
+static constexpr ByteTable<NumPieceCodes * 64> c_outgoingSlotMasks = MakeOutgoingSlotMasks();
+static constexpr ByteTable<64> c_attackerSlotClasses = MakeAttackerSlotClasses();
+static constexpr ByteTable<NumPieceTypes * NumPieceCodes> c_focusBits = MakeFocusBits();
+static constexpr ByteTable<NumPieceCodes> c_sliderBits = MakeSliderBits(false);
+static constexpr ByteTable<NumPieceCodes> c_victimBits = MakeSliderBits(true);
+static constexpr ByteTable<256 * 8> c_compactIndices = MakeCompactIndices();
 
 // piece codes of all squares, each quarter broadcast to both 128-bit lanes for pshufb
 struct ByteBoard
@@ -480,32 +511,6 @@ struct ByteBoard
     }
 };
 
-// dword position of each direction's record after PackDirections
-static constexpr uint8_t c_packedPositions[NumDirections] = { 0, 1, 4, 5, 2, 3, 6, 7 };
-
-struct CompactIndices
-{
-    uint8_t values[256][8];
-};
-
-// vpermd indices moving the records of the directions in a mask to the front
-constexpr CompactIndices MakeCompactIndices()
-{
-    CompactIndices table{};
-    for (uint32_t mask = 0; mask < 256; ++mask)
-    {
-        uint32_t n = 0;
-        for (uint32_t d = 0; d < NumDirections; ++d)
-        {
-            if (mask & (1u << d))
-                table.values[mask][n++] = c_packedPositions[d];
-        }
-    }
-    return table;
-}
-
-static constexpr CompactIndices c_compactIndices = MakeCompactIndices();
-
 // one record per direction from the low 32 bits of the lanes of two vectors (directions 0-3 and 4-7)
 INLINE __m256i PackDirections(const __m256i low, const __m256i high)
 {
@@ -516,7 +521,7 @@ INLINE __m256i PackDirections(const __m256i low, const __m256i high)
 INLINE void AppendPackedRecords(ThreatRecord* records, uint32_t& numRecords, const __m256i packed, const uint32_t mask)
 {
     ASSERT(numRecords + 8 <= nn::MaxChangedThreats);
-    const __m256i indices = _mm256_cvtepu8_epi32(_mm_loadl_epi64(reinterpret_cast<const __m128i*>(c_compactIndices.values[mask])));
+    const __m256i indices = _mm256_cvtepu8_epi32(_mm_loadl_epi64(reinterpret_cast<const __m128i*>(c_compactIndices.values + 8 * mask)));
     _mm256_storeu_si256(reinterpret_cast<__m256i*>(records + numRecords), _mm256_permutevar8x32_epi32(packed, indices));
     numRecords += PopCount(mask);
 }
@@ -581,14 +586,12 @@ INLINE void AppendSlotThreats(const __m256i squares0, const __m256i squares1, co
     const uint32_t square, const uint8_t code, const uint32_t otherSquare,
     ThreatRecord* records, uint32_t& numRecords, ThreatRecord* otherRecords, uint32_t& numOtherRecords)
 {
-    const __m256i focusBits = _mm256_broadcastsi128_si256(_mm_load_si128(reinterpret_cast<const __m128i*>(c_focusBits[code & 7].values)));
+    const __m256i focusBits = Broadcast16(c_focusBits.values + NumPieceCodes * (code & 7));
     const __m256i other = _mm256_set1_epi8((char)otherSquare);
     const FocusDirections low = AnalyzeDirections(codes0, squares0, focusBits,
-        _mm256_load_si256(reinterpret_cast<const __m256i*>(c_attackerSlotClasses.values)),
-        _mm256_load_si256(reinterpret_cast<const __m256i*>(c_outgoingSlotMasks.values[code])), other);
+        Load32(c_attackerSlotClasses.values), Load32(c_outgoingSlotMasks.values + 64 * code), other);
     const FocusDirections high = AnalyzeDirections(codes1, squares1, focusBits,
-        _mm256_load_si256(reinterpret_cast<const __m256i*>(c_attackerSlotClasses.values + 32)),
-        _mm256_load_si256(reinterpret_cast<const __m256i*>(c_outgoingSlotMasks.values[code] + 32)), other);
+        Load32(c_attackerSlotClasses.values + 32), Load32(c_outgoingSlotMasks.values + 64 * code + 32), other);
 
     // outgoing record: focus | piece << 16, incoming: piece | focus << 16; the focus piece attacks either knight
     // slots or ray slots
@@ -609,8 +612,8 @@ INLINE void AppendSlotThreats(const __m256i squares0, const __m256i squares1, co
     if constexpr (Discovered)
     {
         // a ray sees its nearest piece unless the other changed square is on the ray up to that piece
-        const __m256i sliderBits = _mm256_broadcastsi128_si256(_mm_load_si128(reinterpret_cast<const __m128i*>(c_sliderBits.values)));
-        const __m256i victimBits = _mm256_broadcastsi128_si256(_mm_load_si128(reinterpret_cast<const __m128i*>(c_victimBits.values)));
+        const __m256i sliderBits = Broadcast16(c_sliderBits.values);
+        const __m256i victimBits = Broadcast16(c_victimBits.values);
         const __m256i lowByte = _mm256_set1_epi64x(0xFF);
         // the sliders moving along the lanes' directions (N, NE, E, SE or S, SW, W, NW): queen and rook, queen and bishop
         const __m256i laneSliders = _mm256_setr_epi64x(0x06, 0x0A, 0x06, 0x0A);
@@ -644,15 +647,13 @@ void AppendMoveThreatDeltas(const uint64_t planesBefore[4], const uint32_t from,
     const uint8_t codeToBefore = GetCodeAt(planesBefore, to);
     const ByteBoard board(planesBefore);
 
-    const uint8_t* fromSlots = s_slotSquares[from];
-    const __m256i fromSquares0 = _mm256_load_si256(reinterpret_cast<const __m256i*>(fromSlots));
-    const __m256i fromSquares1 = _mm256_load_si256(reinterpret_cast<const __m256i*>(fromSlots + 32));
+    const __m256i fromSquares0 = Load32(c_slotSquares.values + 64 * from);
+    const __m256i fromSquares1 = Load32(c_slotSquares.values + 64 * from + 32);
     AppendSlotThreats<true>(fromSquares0, fromSquares1, board.Lookup(fromSquares0), board.Lookup(fromSquares1), from, codeFrom, to,
         deltas.removed, deltas.numRemoved, deltas.added, deltas.numAdded);
 
-    const uint8_t* toSlots = s_slotSquares[to];
-    const __m256i toSquares0 = _mm256_load_si256(reinterpret_cast<const __m256i*>(toSlots));
-    const __m256i toSquares1 = _mm256_load_si256(reinterpret_cast<const __m256i*>(toSlots + 32));
+    const __m256i toSquares0 = Load32(c_slotSquares.values + 64 * to);
+    const __m256i toSquares1 = Load32(c_slotSquares.values + 64 * to + 32);
     const __m256i codesBefore0 = board.Lookup(toSquares0);
     const __m256i codesBefore1 = board.Lookup(toSquares1);
     const __m256i fromSquare = _mm256_set1_epi8((char)from);
@@ -761,29 +762,6 @@ void InitThreatInputs()
     }
 
     ASSERT(blockStart == nn::NumThreatInputs);
-
-#ifdef USE_AVX2
-    // (file, rank) offsets of the knight slot and of one ray step in each direction
-    static constexpr int32_t c_knightOffsets[NumDirections][2] = { { -1, 2 }, { 1, 2 }, { 2, 1 }, { 2, -1 }, { 1, -2 }, { -1, -2 }, { -2, -1 }, { -2, 1 } };
-    static constexpr int32_t c_rayOffsets[NumDirections][2] = { { 0, 1 }, { 1, 1 }, { 1, 0 }, { 1, -1 }, { 0, -1 }, { -1, -1 }, { -1, 0 }, { -1, 1 } };
-
-    const auto slotSquare = [](const int32_t file, const int32_t rank)
-    {
-        return (file >= 0 && file < 8 && rank >= 0 && rank < 8) ? (uint8_t)(file + 8 * rank) : (uint8_t)0x80;
-    };
-
-    for (uint32_t square = 0; square < 64; ++square)
-    {
-        const int32_t file = square % 8;
-        const int32_t rank = square / 8;
-        for (uint32_t d = 0; d < NumDirections; ++d)
-        {
-            s_slotSquares[square][8 * d] = slotSquare(file + c_knightOffsets[d][0], rank + c_knightOffsets[d][1]);
-            for (int32_t step = 1; step < 8; ++step)
-                s_slotSquares[square][8 * d + step] = slotSquare(file + step * c_rayOffsets[d][0], rank + step * c_rayOffsets[d][1]);
-        }
-    }
-#endif // USE_AVX2
 }
 
 uint32_t GetThreatFeatureIndex(const ThreatRecord& record, const ThreatOrientation orientation)
