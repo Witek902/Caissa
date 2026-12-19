@@ -8,6 +8,8 @@
 
 #include <memory>
 
+namespace caissa {
+
 void RunPositionTests()
 {
     std::cout << "Running Position tests..." << std::endl;
@@ -1833,3 +1835,5 @@ void RunPositionAdvancedTests()
         TEST_EXPECT(pos100.IsFiftyMoveRuleDraw());
     }
 }
+
+} // namespace caissa

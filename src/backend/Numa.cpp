@@ -11,6 +11,20 @@
 #endif // NOMINMAX
 #include <Windows.h>
 
+#elif defined(USE_LIBNUMA)
+
+#include "containers/DynArray.hpp"
+
+#include <numa.h> // libnuma
+#include <pthread.h>
+#include <sched.h>
+
+#endif
+
+namespace caissa {
+
+#if defined(PLATFORM_WINDOWS)
+
 namespace numa {
 
 void Init()
@@ -64,12 +78,6 @@ void FreeOnNode(void* ptr, size_t size)
 } // namespace numa
 
 #elif defined(USE_LIBNUMA)
-
-#include "containers/DynArray.hpp"
-
-#include <numa.h> // libnuma
-#include <pthread.h>
-#include <sched.h>
 
 namespace numa {
 
@@ -180,3 +188,5 @@ void FreeOnNode(void* ptr, size_t size)
 } // namespace numa
 
 #endif
+
+} // namespace caissa

@@ -24,6 +24,7 @@
 #include <string>
 #include <vector>
 
+namespace caissa {
 
 using namespace threadpool;
 
@@ -1863,3 +1864,5 @@ bool TrainCudaNetwork(const std::vector<std::string>& args)
     CudaNetworkTrainer trainer(options);
     return trainer.Train();
 }
+
+} // namespace caissa

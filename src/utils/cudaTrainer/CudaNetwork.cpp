@@ -12,6 +12,8 @@
     #include <Windows.h>
 #endif // PLATFORM_WINDOWS
 
+namespace caissa {
+
 namespace nn {
 namespace cuda {
 
@@ -536,3 +538,5 @@ void CudaNeuralNetwork::SwapTrainingBatch(CudaBatchData& batch)
 
 } // namespace cuda
 } // namespace nn
+
+} // namespace caissa

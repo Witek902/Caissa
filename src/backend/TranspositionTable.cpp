@@ -7,6 +7,8 @@
 #include <inttypes.h>
 #include <stdio.h>
 
+namespace caissa {
+
 uint32_t TranspositionTable::NumInitThreads = 1;
 
 static_assert(sizeof(TTEntry) == 2 * sizeof(uint32_t), "Invalid TT entry size");
@@ -172,7 +174,7 @@ void TranspositionTable::NextGeneration()
 
 void TranspositionTable::Prefetch(const uint64_t hash) const
 {
-    ::Prefetch(&GetCluster(hash));
+    caissa::Prefetch(&GetCluster(hash));
 }
 
 bool TranspositionTable::Read(const Position& position, TTEntry& outEntry) const
@@ -323,3 +325,5 @@ uint32_t TranspositionTable::GetHashFull() const
     }
     return count;
 }
+
+} // namespace caissa

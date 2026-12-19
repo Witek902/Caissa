@@ -2,6 +2,8 @@
 
 #include "Common.hpp"
 
+namespace caissa {
+
 enum class Piece : uint8_t
 {
     None,
@@ -80,3 +82,5 @@ inline bool CharToPiece(const char ch, Piece& outPiece)
 
     return false;
 }
+
+} // namespace caissa

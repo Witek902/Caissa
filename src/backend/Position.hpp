@@ -5,6 +5,8 @@
 #include "Move.hpp"
 #include "containers/String.hpp"
 
+namespace caissa {
+
 using FenString = FixedString<128>;
 
 // class representing one side's pieces state
@@ -338,3 +340,5 @@ static constexpr int32_t BishopValue = 300;
 static constexpr int32_t RookValue = 500;
 static constexpr int32_t QueenValue = 900;
 static constexpr int32_t KingValue = INT32_MAX;
+
+} // namespace caissa

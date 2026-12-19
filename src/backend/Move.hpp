@@ -5,6 +5,8 @@
 
 #include "containers/FixedString.hpp"
 
+namespace caissa {
+
 using MoveString = FixedString<16>;
 
 struct PackedMove
@@ -187,3 +189,5 @@ INLINE PackedMove::PackedMove(const Move rhs)
 }
 
 static_assert(sizeof(Move) <= 4, "Invalid Move size");
+
+} // namespace caissa

@@ -5,6 +5,8 @@
 
 #include <array>
 
+namespace caissa {
+
 namespace nn {
 namespace cuda {
 
@@ -155,3 +157,5 @@ private:
 
 } // namespace cuda
 } // namespace nn
+
+} // namespace caissa

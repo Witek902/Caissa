@@ -4,6 +4,8 @@
 #include "MoveList.hpp"
 #include "Math.hpp"
 
+namespace caissa {
+
 enum class MoveGenerationMode
 {
     Captures,   // captures and queen promotion
@@ -388,3 +390,5 @@ INLINE void GenerateKingMoveList(const Position& pos, const Bitboard threats, Mo
     }
     outMoveList.EndBatch(writer);
 }
+
+} // namespace caissa

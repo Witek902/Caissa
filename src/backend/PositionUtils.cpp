@@ -7,6 +7,8 @@
 #include <stdio.h>
 #include <string.h>
 
+namespace caissa {
+
 static_assert(sizeof(PackedPosition) == 28, "Invalid packed position size");
 
 bool PackPosition(const Position& inPos, PackedPosition& outPos)
@@ -1376,3 +1378,5 @@ uint64_t Position::Perft(uint32_t depth, bool print) const
 
     return nodes;
 }
+
+} // namespace caissa

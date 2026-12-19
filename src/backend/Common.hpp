@@ -23,9 +23,9 @@
 
 #ifndef CONFIGURATION_FINAL
     // prints the expression, returns true if the caller should break into the debugger (on Windows only when one is attached)
-    bool AssertionFailed(const char* expression, const char* file, int line);
-    #define ASSERT(x) do { if (!(x)) [[unlikely]] { if (AssertionFailed(#x, __FILE__, __LINE__)) DEBUG_BREAK(); abort(); } } while (0)
-    #define VERIFY(x) do { if (!(x)) [[unlikely]] { if (AssertionFailed(#x, __FILE__, __LINE__)) DEBUG_BREAK(); abort(); } } while (0)
+    namespace caissa { bool AssertionFailed(const char* expression, const char* file, int line); }
+    #define ASSERT(x) do { if (!(x)) [[unlikely]] { if (::caissa::AssertionFailed(#x, __FILE__, __LINE__)) DEBUG_BREAK(); abort(); } } while (0)
+    #define VERIFY(x) do { if (!(x)) [[unlikely]] { if (::caissa::AssertionFailed(#x, __FILE__, __LINE__)) DEBUG_BREAK(); abort(); } } while (0)
 #else
     #define ASSERT(x) do { } while (0)
     #define VERIFY(x) (void)(x)
@@ -74,6 +74,8 @@
 #else
     #define EXPORT
 #endif
+
+namespace caissa {
 
 union MaterialKey;
 class Position;
@@ -156,3 +158,5 @@ template<typename A> struct IsSame<A, A> { static constexpr bool Value = true; }
 
 // initialize all engine subsystems
 EXPORT void InitEngine();
+
+} // namespace caissa

@@ -10,9 +10,13 @@
 //#define ENABLE_NET_L3_TUNING
 
 #ifdef ENABLE_TUNING
-
 #include "containers/DynArray.hpp"
 #include "containers/FixedString.hpp"
+#endif // ENABLE_TUNING
+
+namespace caissa {
+
+#ifdef ENABLE_TUNING
 
 struct TunableParameter
 {
@@ -58,3 +62,5 @@ struct TunableParameterWrapper
     static constexpr int32_t Name = Value
 
 #endif // ENABLE_TUNING
+
+} // namespace caissa

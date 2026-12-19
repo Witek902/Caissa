@@ -6,6 +6,8 @@
 #include <stdio.h>
 #include <string.h>
 
+namespace caissa {
+
 // Null-terminated string stored in place, for short text such as FEN or move notation.
 // Text that does not fit is truncated.
 template<uint32_t Capacity>
@@ -73,3 +75,5 @@ private:
     uint32_t mLength = 0;
     char mData[Capacity];
 };
+
+} // namespace caissa

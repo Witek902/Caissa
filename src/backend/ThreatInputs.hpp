@@ -3,6 +3,8 @@
 #include "PackedNeuralNetwork.hpp"
 #include "Position.hpp"
 
+namespace caissa {
+
 // neural net threat inputs: one feature per non-king piece attacking or defending another non-king piece,
 // indexed by (attacker piece, attacker square, victim piece, victim square).
 // Squares and colors are seen from a perspective, the same way as the piece-square inputs.
@@ -87,3 +89,5 @@ uint32_t PositionToThreatFeatures(const Position& pos, const Color perspective, 
 
 // checks that the threat deltas of a move match the difference of the full feature sets (debugging)
 bool ValidateThreatDeltas(const Position& before, const Position& after, const Color perspective);
+
+} // namespace caissa

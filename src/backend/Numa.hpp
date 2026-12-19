@@ -2,6 +2,8 @@
 
 #include "Memory.hpp"
 
+namespace caissa {
+
 namespace numa {
 
 // initialize NUMA subsystem, must be called before any other function in this namespace
@@ -65,3 +67,5 @@ private:
 };
 
 } // namespace numa
+
+} // namespace caissa

@@ -1,6 +1,8 @@
 #include "SearchUtils.hpp"
 #include "Search.hpp"
 
+namespace caissa {
+
 // Upcoming repetition detection algorithm base on Stockfish implementation
 // Algorithm by Marcel van Kervinck:
 // http://www.open-chess.org/viewtopic.php?f=5&t=2300
@@ -137,3 +139,5 @@ uint32_t SearchUtils::GetPvLine(const NodeInfo& rootNode, uint32_t maxLength, Mo
 
     return length;
 }
+
+} // namespace caissa

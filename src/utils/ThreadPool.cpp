@@ -11,6 +11,8 @@
 #include <thread>
 #include <vector>
 
+namespace caissa {
+
 namespace threadpool {
 
 Task::Task()
@@ -624,3 +626,5 @@ void TaskBuilder::ParallelFor(const char* debugName, uint32_t arraySize, const P
 }
 
 } // namespace threadpool
+
+} // namespace caissa

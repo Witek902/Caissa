@@ -1,5 +1,7 @@
 #include "CudaKernels.hpp"
 
+namespace caissa {
+
 namespace nn {
 namespace cuda {
 
@@ -426,3 +428,5 @@ void LaunchFeatureTransformerGradients(CudaBatchData& batch, const DeviceLayer& 
 
 } // namespace cuda
 } // namespace nn
+
+} // namespace caissa

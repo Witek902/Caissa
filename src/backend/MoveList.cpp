@@ -3,6 +3,8 @@
 
 #include <stdio.h>
 
+namespace caissa {
+
 void PrintMoveList(const Position& pos, const MoveList& moves)
 {
     for (uint32_t i = 0; i < moves.Size(); ++i)
@@ -28,3 +30,5 @@ void PrintMoveList(const Position& pos, const MoveList& moves)
         printf("\n");
     }
 }
+
+} // namespace caissa

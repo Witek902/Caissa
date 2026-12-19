@@ -4,6 +4,8 @@
 #include "../../backend/TranspositionTable.hpp"
 #include "../../backend/Score.hpp"
 
+namespace caissa {
+
 // this test suite runs full search on well known/easy positions
 void RunSearchTests()
 {
@@ -396,3 +398,5 @@ void RunScoreTests()
         TEST_EXPECT(!IsMate(0));
     }
 }
+
+} // namespace caissa

@@ -15,6 +15,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+namespace caissa {
+
 #ifndef CAISSA_VERSION
 #define CAISSA_VERSION "unknown"
 #endif // CAISSA_VERSION
@@ -1863,13 +1865,15 @@ bool UniversalChessInterface::Command_Playout(const CommandArgs& args)
     return true;
 }
 
+} // namespace caissa
+
 int main(int argc, const char* argv[])
 {
-    printf("%s by %s\n", c_EngineName, c_Author);
+    printf("%s by %s\n", caissa::c_EngineName, caissa::c_Author);
 
-    InitEngine();
+    caissa::InitEngine();
 
-    UniversalChessInterface uci;
+    caissa::UniversalChessInterface uci;
     uci.Loop(argc, argv);
 
     return 0;

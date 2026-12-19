@@ -3,6 +3,8 @@
 #include "Move.hpp"
 #include "containers/Sort.hpp"
 
+namespace caissa {
+
 struct MoveListEntry
 {
     Move move;
@@ -122,7 +124,7 @@ public:
 
     void Sort()
     {
-        ::Sort(entries, entries + numMoves, [](const Entry& a, const Entry& b) { return a.score > b.score; });
+        caissa::Sort(entries, entries + numMoves, [](const Entry& a, const Entry& b) { return a.score > b.score; });
     }
 
     INLINE BatchWriter BeginBatch() { return { entries, numMoves }; }
@@ -135,3 +137,5 @@ private:
 };
 
 void PrintMoveList(const Position& pos, const MoveList& moves);
+
+} // namespace caissa

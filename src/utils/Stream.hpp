@@ -5,6 +5,8 @@
 #include <vector>
 #include <string>
 
+namespace caissa {
+
 class InputStream
 {
 public:
@@ -84,3 +86,5 @@ public:
 private:
     FILE* mFile;
 };
+
+} // namespace caissa

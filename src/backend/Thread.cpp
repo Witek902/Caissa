@@ -12,6 +12,8 @@
     #include <unistd.h>
 #endif
 
+namespace caissa {
+
 namespace {
 
 struct ThreadStart
@@ -197,3 +199,5 @@ void ConditionVariable::NotifyOne() { pthread_cond_signal(&mVariable); }
 void ConditionVariable::NotifyAll() { pthread_cond_broadcast(&mVariable); }
 
 #endif // PLATFORM_WINDOWS
+
+} // namespace caissa

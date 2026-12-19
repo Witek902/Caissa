@@ -7,6 +7,8 @@
 
 #include <math.h>
 
+namespace caissa {
+
 namespace nn
 {
 struct PackedNeuralNetwork;
@@ -110,3 +112,5 @@ ScoreType Evaluate(NodeInfo& node, AccumulatorCache& cache);
 void EnsureAccumulatorUpdated(NodeInfo& node, AccumulatorCache& cache);
 
 bool CheckInsufficientMaterial(const Position& position);
+
+} // namespace caissa

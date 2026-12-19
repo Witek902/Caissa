@@ -10,6 +10,8 @@
     #include <immintrin.h>
 #endif
 
+namespace caissa {
+
 #if defined(_MSC_VER) && !defined(__clang__)
 
     INLINE uint32_t PopCount(uint8_t x)
@@ -302,3 +304,5 @@ inline uint8_t ReverseBits(uint8_t x)
     constexpr uint8_t lookup[16] = { 0x0, 0x8, 0x4, 0xc, 0x2, 0xa, 0x6, 0xe, 0x1, 0x9, 0x5, 0xd, 0x3, 0xb, 0x7, 0xf };
     return (lookup[x & 0xf] << 4) | lookup[x >> 4];
 }
+
+} // namespace caissa

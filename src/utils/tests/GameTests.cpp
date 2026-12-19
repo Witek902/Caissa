@@ -7,6 +7,8 @@
 #include <string>
 #include <vector>
 
+namespace caissa {
+
 // plays space-separated moves in LAN notation
 static void PlayMoves(Game& game, const char* moves)
 {
@@ -209,3 +211,5 @@ void RunGameTests()
         TEST_EXPECT(game.GetScore() == Game::Score::Draw);
     }
 }
+
+} // namespace caissa

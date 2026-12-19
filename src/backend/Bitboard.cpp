@@ -4,6 +4,8 @@
 #include <stdio.h>
 #include <string.h>
 
+namespace caissa {
+
 static Bitboard gPawnAttacksBitboard[Square::NumSquares][2];
 static Bitboard gKingAttacksBitboard[Square::NumSquares];
 static Bitboard gKnightAttacksBitboard[Square::NumSquares];
@@ -738,3 +740,5 @@ void InitBitboards()
     InitBishopAttacks();
     InitBetweenBitboards();
 }
+
+} // namespace caissa

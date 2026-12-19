@@ -2,6 +2,8 @@
 
 #include "../Memory.hpp"
 
+namespace caissa {
+
 // Dynamic array (like std::vector), based on nfengine's DynArray.
 // begin()/end() are raw pointers, so it works with range-based for and STL algorithms.
 template<typename T>
@@ -278,3 +280,5 @@ private:
     uint32_t mSize = 0;
     uint32_t mCapacity = 0;
 };
+
+} // namespace caissa

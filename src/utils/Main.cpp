@@ -5,6 +5,8 @@
 #include <vector>
 #include <string>
 
+namespace caissa {
+
 extern void RunUnitTests(const std::vector<std::string>& args);
 extern void SelfPlay(const std::vector<std::string>& args);
 extern void PrepareTrainingData(const std::vector<std::string>& args);
@@ -22,8 +24,12 @@ extern bool PermuteNet(const std::vector<std::string>& args);
 extern bool TrainCudaNetwork(const std::vector<std::string>& args);
 #endif // USE_CUDA
 
+} // namespace caissa
+
 int main(int argc, const char* argv[])
 {
+    using namespace caissa;
+
 #ifdef _MSC_VER
     // increase max open files limit (required for neural net training)
     _setmaxstdio(8192);

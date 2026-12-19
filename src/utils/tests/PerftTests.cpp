@@ -6,6 +6,8 @@
 #include <atomic>
 #include <memory>
 
+namespace caissa {
+
 using namespace threadpool;
 
 // one task per root move, so a single deep perft uses all threads
@@ -331,3 +333,5 @@ void RunPerftTests(TaskBuilder& taskBuilder, bool deep)
         }
     }
 }
+
+} // namespace caissa

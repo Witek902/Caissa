@@ -8,6 +8,8 @@
 #include <istream>
 #include <string>
 
+namespace caissa {
+
 static constexpr size_t kPgnReadBufferSize = 65536;
 
 // Buffered reader
@@ -604,3 +606,5 @@ uint64_t ParsePgn(const std::string& path, const std::function<bool(Game&)>& cal
     if (!file.is_open()) return 0;
     return ParsePgn(file, callback);
 }
+
+} // namespace caissa

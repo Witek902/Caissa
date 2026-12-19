@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+namespace caissa {
+
 static bool DumpGames(const std::string& path)
 {
     std::vector<Move> moves;
@@ -37,3 +39,5 @@ void DumpGames(const std::vector<std::string>& args)
         DumpGames(path);
     }
 }
+
+} // namespace caissa

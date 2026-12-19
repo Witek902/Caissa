@@ -9,6 +9,8 @@
 #include <thread>
 #include <vector>
 
+namespace caissa {
+
 class Waitable;
 
 namespace threadpool {
@@ -251,3 +253,5 @@ private:
 };
 
 } // namespace threadpool
+
+} // namespace caissa

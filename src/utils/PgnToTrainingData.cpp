@@ -14,6 +14,8 @@
 #include <string>
 #include <vector>
 
+namespace caissa {
+
 using namespace threadpool;
 
 struct SharedState
@@ -247,3 +249,5 @@ void PgnToTrainingData(const std::vector<std::string>& args)
         << "Done. Output: " << outputBytes / (1024 * 1024) << " MB ("
         << shared.entries.size() << " entries)" << std::endl;
 }
+
+} // namespace caissa

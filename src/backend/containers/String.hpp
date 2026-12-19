@@ -6,6 +6,8 @@
 #include <stdio.h>
 #include <string.h>
 
+namespace caissa {
+
 // Growable null-terminated string, for text of unbounded length such as PGN.
 class String
 {
@@ -79,3 +81,5 @@ private:
     // includes the null terminator when not empty
     DynArray<char> mData;
 };
+
+} // namespace caissa

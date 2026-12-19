@@ -2,6 +2,8 @@
 
 #include "containers/FixedString.hpp"
 
+namespace caissa {
+
 template<typename T>
 struct TPieceScore
 {
@@ -92,3 +94,5 @@ inline ScoreString ScoreToStr(const ScoreType score)
 
     return str;
 }
+
+} // namespace caissa

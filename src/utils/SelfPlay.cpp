@@ -19,6 +19,8 @@
 #include <thread>
 #include <vector>
 
+namespace caissa {
+
 struct SelfPlayConfig
 {
     std::vector<std::string> bookPaths;
@@ -824,3 +826,5 @@ void SelfPlay(const std::vector<std::string>& args)
     std::cout << "Finished: " << numGamesWritten << " games written to " << numFiles << " file(s)\n";
     PrintStats(stats, writer, config, getElapsedSeconds(), nullptr);
 }
+
+} // namespace caissa

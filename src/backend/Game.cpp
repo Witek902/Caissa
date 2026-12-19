@@ -1,6 +1,8 @@
 #include "Game.hpp"
 #include "Evaluate.hpp"
 
+namespace caissa {
+
 Game::Game()
     : mInitPosition(Position::InitPositionFEN)
     , mPosition(Position::InitPositionFEN)
@@ -249,3 +251,5 @@ String Game::ToPGN(bool includeScores) const
 
     return str;
 }
+
+} // namespace caissa

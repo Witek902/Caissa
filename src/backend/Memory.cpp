@@ -10,6 +10,12 @@
 #endif // NOMINMAX
 #include <Windows.h>
 
+#endif // PLATFORM_WINDOWS
+
+namespace caissa {
+
+#if defined(PLATFORM_WINDOWS)
+
 bool EnableLargePagesSupport()
 {
     HANDLE hToken;
@@ -111,3 +117,5 @@ void Free(void* ptr)
 }
 
 #endif
+
+} // namespace caissa

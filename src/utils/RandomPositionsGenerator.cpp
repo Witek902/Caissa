@@ -14,6 +14,8 @@
 #include <thread>
 #include <vector>
 
+namespace caissa {
+
 // Generates random, quiet, near-equal chess positions and writes them as a plain-FEN opening book
 // (one FEN per line, directly loadable by the selfplay tool). Positions are filtered by a fixed-depth
 // search so that only positions with |eval| within a configured centipawn band are kept.
@@ -266,3 +268,5 @@ void GenerateRandomPositions(const std::vector<std::string>& args)
     outputFile.flush();
     std::cout << "Done. Wrote " << numPositions.load() << " positions to " << config.outputPath << "\n";
 }
+
+} // namespace caissa

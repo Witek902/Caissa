@@ -3,6 +3,8 @@
 #include "../../backend/Time.hpp"
 #include "../../backend/containers/DynArray.hpp"
 
+namespace caissa {
+
 void RunThreadTests()
 {
     std::cout << "Running thread tests..." << std::endl;
@@ -85,3 +87,5 @@ void RunThreadTests()
         TEST_EXPECT((TimePoint::GetCurrent() - start).ToSeconds() >= 0.03f);
     }
 }
+
+} // namespace caissa

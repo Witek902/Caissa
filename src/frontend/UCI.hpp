@@ -5,6 +5,8 @@
 #include "../backend/Waitable.hpp"
 #include "../backend/containers/String.hpp"
 
+namespace caissa {
+
 class PlayoutRunner;
 
 using CommandArgs = DynArray<String>;
@@ -83,3 +85,5 @@ private:
 
     CommandArgs mCommandArgs;
 };
+
+} // namespace caissa

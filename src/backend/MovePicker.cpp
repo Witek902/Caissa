@@ -2,6 +2,8 @@
 #include "MoveGen.hpp"
 #include "Search.hpp"
 
+namespace caissa {
+
 bool MovePicker::PickMove(const NodeInfo& node, Move& outMove, int32_t& outScore)
 {
     switch (m_stage)
@@ -149,3 +151,5 @@ bool MovePicker::PickMove(const NodeInfo& node, Move& outMove, int32_t& outScore
 
     return false;
 }
+
+} // namespace caissa

@@ -5,6 +5,8 @@
 #include <type_traits>
 #include <string.h>
 
+namespace caissa {
+
 // workaround for GCC
 template <class To, class From>
 inline
@@ -110,3 +112,5 @@ inline float FastLog2(float x)
     result += ((-0.33333333f) * u.f + 2.0f) * u.f - 0.66666666f;
     return result;
 }
+
+} // namespace caissa

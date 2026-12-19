@@ -2,6 +2,8 @@
 
 #include "BitUtils.hpp"
 
+namespace caissa {
+
 class Square;
 
 enum class Direction
@@ -282,3 +284,5 @@ struct Bitboard
 };
 
 void InitBitboards();
+
+} // namespace caissa

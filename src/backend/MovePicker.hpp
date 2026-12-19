@@ -2,6 +2,8 @@
 
 #include "MoveList.hpp"
 
+namespace caissa {
+
 class MoveOrderer;
 struct NodeInfo;
 struct NodeCacheEntry;
@@ -62,3 +64,5 @@ private:
 
     MoveList m_moves;
 };
+
+} // namespace caissa

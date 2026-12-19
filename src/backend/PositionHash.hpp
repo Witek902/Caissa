@@ -3,6 +3,8 @@
 #include "Piece.hpp"
 #include "Square.hpp"
 
+namespace caissa {
+
 static constexpr uint32_t c_ZobristHashSize = 792;
 
 static constexpr uint64_t c_SideToMoveZobristHash = 1u;
@@ -37,3 +39,5 @@ INLINE static uint64_t GetCastlingRightsZobristHash(const Color color, uint32_t 
     ASSERT(offset < 2 * 6 * 64 + 8 + 16);
     return s_ZobristHash[offset];
 }
+
+} // namespace caissa

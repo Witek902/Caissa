@@ -13,6 +13,8 @@
     #include <immintrin.h>
 #endif
 
+namespace caissa {
+
 inline void* AlignedMalloc(size_t size, size_t alignment)
 {
     void* ptr = nullptr;
@@ -37,9 +39,15 @@ inline void AlignedFree(void* ptr)
 
 // placement new without the <new> header: PLACEMENT_NEW(ptr) Type(args...)
 struct PlacementNewTag { };
-INLINE void* operator new(size_t, void* ptr, PlacementNewTag) noexcept { return ptr; }
-INLINE void operator delete(void*, void*, PlacementNewTag) noexcept { }
-#define PLACEMENT_NEW(ptr) new (ptr, PlacementNewTag{})
+
+} // namespace caissa
+
+// allocation functions must be declared in the global namespace
+INLINE void* operator new(size_t, void* ptr, caissa::PlacementNewTag) noexcept { return ptr; }
+INLINE void operator delete(void*, void*, caissa::PlacementNewTag) noexcept { }
+#define PLACEMENT_NEW(ptr) new (ptr, ::caissa::PlacementNewTag{})
+
+namespace caissa {
 
 bool EnableLargePagesSupport();
 
@@ -89,3 +97,5 @@ INLINE void Prefetch(const void* ptr)
     (void)ptr;
 #endif // USE_SSE
 }
+
+} // namespace caissa

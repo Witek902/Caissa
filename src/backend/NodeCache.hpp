@@ -3,6 +3,8 @@
 #include "Position.hpp"
 #include "Move.hpp"
 
+namespace caissa {
+
 struct NodeCacheEntry
 {
     struct MoveInfo
@@ -44,3 +46,5 @@ private:
 
     NodeCacheEntry entries[Size];
 };
+
+} // namespace caissa

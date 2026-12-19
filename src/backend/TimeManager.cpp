@@ -5,6 +5,8 @@
 #include <math.h>
 #include <stdio.h>
 
+namespace caissa {
+
 DEFINE_PARAM(TM_MovesLeftMidpoint, 35, 25, 60);
 DEFINE_PARAM(TM_MovesLeftSteepness, 219, 150, 260);
 DEFINE_PARAM(TM_IdealTimeFactor, 823, 700, 1000);
@@ -143,3 +145,5 @@ void UpdateTimeManager(const TimeManagerUpdateData& data, SearchLimits& limits, 
     printf("info string ideal time %g ms\n", limits.idealTimeCurrent.ToSeconds() * 1000.0f);
 #endif // CONFIGURATION_FINAL
 }
+
+} // namespace caissa

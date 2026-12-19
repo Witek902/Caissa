@@ -4,6 +4,8 @@
 #include <limits>
 #include <algorithm>
 
+namespace caissa {
+
 namespace nn {
 
 WeightsStorage::WeightsStorage(uint32_t inputSize, uint32_t outputSize, uint32_t numVariants)
@@ -73,3 +75,5 @@ WeightsStorage::Stats WeightsStorage::ComputeStats() const
 }
 
 } // namespace nn
+
+} // namespace caissa

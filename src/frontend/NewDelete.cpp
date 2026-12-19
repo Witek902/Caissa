@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <new>
 
+namespace caissa {
+
 // Global allocation functions that abort when out of memory. The standard ones throw std::bad_alloc,
 // which links the C++ exception runtime into static builds.
 
@@ -28,16 +30,18 @@ static void* AllocateAligned(size_t size, std::align_val_t alignment)
     return ptr;
 }
 
-void* operator new(size_t size) { return Allocate(size); }
-void* operator new[](size_t size) { return Allocate(size); }
-void* operator new(size_t size, std::align_val_t alignment) { return AllocateAligned(size, alignment); }
-void* operator new[](size_t size, std::align_val_t alignment) { return AllocateAligned(size, alignment); }
+} // namespace caissa
+
+void* operator new(size_t size) { return caissa::Allocate(size); }
+void* operator new[](size_t size) { return caissa::Allocate(size); }
+void* operator new(size_t size, std::align_val_t alignment) { return caissa::AllocateAligned(size, alignment); }
+void* operator new[](size_t size, std::align_val_t alignment) { return caissa::AllocateAligned(size, alignment); }
 
 void operator delete(void* ptr) noexcept { free(ptr); }
 void operator delete[](void* ptr) noexcept { free(ptr); }
 void operator delete(void* ptr, size_t) noexcept { free(ptr); }
 void operator delete[](void* ptr, size_t) noexcept { free(ptr); }
-void operator delete(void* ptr, std::align_val_t) noexcept { AlignedFree(ptr); }
-void operator delete[](void* ptr, std::align_val_t) noexcept { AlignedFree(ptr); }
-void operator delete(void* ptr, size_t, std::align_val_t) noexcept { AlignedFree(ptr); }
-void operator delete[](void* ptr, size_t, std::align_val_t) noexcept { AlignedFree(ptr); }
+void operator delete(void* ptr, std::align_val_t) noexcept { caissa::AlignedFree(ptr); }
+void operator delete[](void* ptr, std::align_val_t) noexcept { caissa::AlignedFree(ptr); }
+void operator delete(void* ptr, size_t, std::align_val_t) noexcept { caissa::AlignedFree(ptr); }
+void operator delete[](void* ptr, size_t, std::align_val_t) noexcept { caissa::AlignedFree(ptr); }

@@ -2,6 +2,8 @@
 
 #include "containers/String.hpp"
 
+namespace caissa {
+
 union MaterialKey
 {
     UNNAMED_STRUCT struct
@@ -106,3 +108,5 @@ INLINE MaterialMask FlipColor(const MaterialMask mask)
 {
     return MaterialMask((mask >> 5) | ((mask & 0x1F) << 5));
 }
+
+} // namespace caissa

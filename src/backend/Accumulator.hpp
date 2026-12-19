@@ -10,6 +10,8 @@
     #include <arm_neon.h>
 #endif // USE_ARM_NEON
 
+namespace caissa {
+
 namespace nn {
 
 #ifdef USE_VNNI
@@ -474,3 +476,5 @@ struct alignas(CACHELINE_SIZE) Accumulator
 };
 
 } // namespace nn
+
+} // namespace caissa

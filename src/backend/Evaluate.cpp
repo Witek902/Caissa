@@ -20,6 +20,12 @@
     #include "incbin.h"
         INCBIN(Embed, CAISSA_EVALFILE);
 
+#endif // defined(CAISSA_EVALFILE)
+
+namespace caissa {
+
+#if defined(CAISSA_EVALFILE)
+
     const char* c_DefaultEvalFile = "<empty>";
 
 #else // !defined(CAISSA_EVALFILE)
@@ -368,3 +374,5 @@ void EnsureAccumulatorUpdated(NodeInfo& node, AccumulatorCache& cache)
 {
     NNEvaluator::EnsureAccumulatorUpdated(*g_mainNeuralNetwork, node, cache);
 }
+
+} // namespace caissa

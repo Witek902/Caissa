@@ -12,6 +12,8 @@
 #include <string>
 #include <vector>
 
+namespace caissa {
+
 // 0 - find magics for bishops
 // 1 - find magics for rooks
 #define SEARCH_FOR_ROOK_MAGICS 1
@@ -385,3 +387,5 @@ void FindMagics()
     for (auto& t : threads)
         t.join();
 }
+
+} // namespace caissa

@@ -8,6 +8,16 @@
 #endif // NOMINMAX
 #include <Windows.h>
 
+#elif defined(PLATFORM_LINUX)
+
+#include <time.h>
+
+#endif // PLATFORM
+
+namespace caissa {
+
+#if defined(PLATFORM_WINDOWS)
+
 namespace
 {
     static int64_t GetCounterFrequency()
@@ -83,8 +93,6 @@ bool TimePoint::operator != (const TimePoint& rhs) const
 
 #elif defined(PLATFORM_LINUX)
 
-#include <time.h>
-
 float TimePoint::ToSeconds() const
 {
     return static_cast<float>(mValue) * 1.0e-9f;
@@ -140,3 +148,5 @@ bool TimePoint::operator != (const TimePoint& rhs) const
 }
 
 #endif // PLATFORM
+
+} // namespace caissa

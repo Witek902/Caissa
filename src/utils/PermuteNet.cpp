@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+namespace caissa {
+
 // Reorders the accumulator so that pair slots which are rarely active end up in the same 4-input
 // group of the sparse L1 layer, which makes more groups entirely zero and lets the sparse path skip
 // them. Purely a layout change: the network computes exactly the same values before and after.
@@ -460,3 +462,5 @@ bool PermuteNet(const std::vector<std::string>& args)
     std::cout << "Saved " << outPath << std::endl;
     return true;
 }
+
+} // namespace caissa

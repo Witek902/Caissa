@@ -6,6 +6,8 @@
 #include <memory>
 #include <vector>
 
+namespace caissa {
+
 namespace nn {
 namespace cuda {
 
@@ -69,3 +71,5 @@ using CudaWeightsStoragePtr = std::shared_ptr<CudaWeightsStorage>;
 
 } // namespace cuda
 } // namespace nn
+
+} // namespace caissa

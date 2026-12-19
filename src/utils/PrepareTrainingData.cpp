@@ -12,6 +12,8 @@
 #include <string>
 #include <vector>
 
+namespace caissa {
+
 using namespace threadpool;
 
 // #define OUTPUT_TEXT_FILE
@@ -191,3 +193,5 @@ void PrepareTrainingData(const std::vector<std::string>& args)
 
     waitable.Wait();
 }
+
+} // namespace caissa

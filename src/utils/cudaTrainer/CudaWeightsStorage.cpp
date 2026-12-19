@@ -5,6 +5,8 @@
 #include <random>
 #include <vector>
 
+namespace caissa {
+
 namespace nn {
 namespace cuda {
 
@@ -133,3 +135,5 @@ void CudaWeightsStorage::UpdateAdam(const float* gradients, float learningRate, 
 
 } // namespace cuda
 } // namespace nn
+
+} // namespace caissa

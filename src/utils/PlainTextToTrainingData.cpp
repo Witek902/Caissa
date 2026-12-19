@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 
+namespace caissa {
+
 // converts games in plain text format <FEN> [game result] <eval>
 // to binary format
 void PlainTextToTrainingData(const std::vector<std::string>& args)
@@ -130,3 +132,5 @@ void PlainTextToTrainingData(const std::vector<std::string>& args)
         outputFile.write(reinterpret_cast<const char*>(entries.data()), entries.size() * sizeof(PositionEntry));
     }
 }
+
+} // namespace caissa

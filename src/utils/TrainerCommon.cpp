@@ -17,6 +17,8 @@
 #include <utility>
 #include <vector>
 
+namespace caissa {
+
 static_assert(sizeof(PositionEntry) == 32, "Invalid PositionEntry size");
 
 // target share (%) of training positions per pair of piece counts, halfway between the selfplay data
@@ -560,3 +562,5 @@ std::vector<bool> GetUnreachableThreatInputs()
 
     return unreachable;
 }
+
+} // namespace caissa

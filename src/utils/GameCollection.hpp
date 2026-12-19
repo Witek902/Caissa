@@ -8,6 +8,8 @@
 #include <mutex>
 #include <vector>
 
+namespace caissa {
+
 namespace GameCollection
 {
 
@@ -46,3 +48,5 @@ namespace GameCollection
     };
 
 } // namespace GameCollection
+
+} // namespace caissa

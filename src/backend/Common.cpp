@@ -20,6 +20,8 @@
     #include <Windows.h>
 #endif
 
+namespace caissa {
+
 #ifndef CONFIGURATION_FINAL
 NO_INLINE bool AssertionFailed(const char* expression, const char* file, int line)
 {
@@ -49,3 +51,5 @@ void InitEngine()
     InitEndgame();
     SearchUtils::Init();
 }
+
+} // namespace caissa

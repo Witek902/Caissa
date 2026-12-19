@@ -1,6 +1,8 @@
 #include "Material.hpp"
 #include "Position.hpp"
 
+namespace caissa {
+
 static_assert(sizeof(MaterialKey) == sizeof(uint64_t), "Invalid material key size");
 
 static void AppendRepeated(String& str, char c, uint32_t count)
@@ -90,3 +92,5 @@ MaterialMask BuildMaterialMask(const Position& pos)
 
     return mask;
 }
+
+} // namespace caissa

@@ -3,6 +3,8 @@
 #include "Bitboard.hpp"
 #include "Material.hpp"
 
+namespace caissa {
+
 #pragma pack(push, 1)
 struct PackedPosition
 {
@@ -37,3 +39,4 @@ struct RandomPosDesc
     Bitboard allowedBlackQueens = Bitboard::Full();
 };
 
+} // namespace caissa

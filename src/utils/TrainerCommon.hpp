@@ -9,6 +9,8 @@
 #include <string>
 #include <vector>
 
+namespace caissa {
+
 struct PositionEntry
 {
     PackedPosition pos;
@@ -89,3 +91,5 @@ void GenerateRandomPosition(std::mt19937& randomGenerator, const RandomPosDesc& 
 // no pawns on the first or last rank. Their weights are zeroed in saved nets.
 std::vector<bool> GetUnreachablePieceInputs();
 std::vector<bool> GetUnreachableThreatInputs();
+
+} // namespace caissa

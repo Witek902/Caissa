@@ -3,6 +3,8 @@
 #include "Position.hpp"
 #include "containers/DynArray.hpp"
 
+namespace caissa {
+
 struct GameMetadata
 {
     uint32_t roundNumber = 1;
@@ -75,3 +77,5 @@ private:
     static constexpr uint32_t GameHistoryBuckets = 32;
     DynArray<HistoryPosition> mHistoryGamePositions[GameHistoryBuckets];
 };
+
+} // namespace caissa

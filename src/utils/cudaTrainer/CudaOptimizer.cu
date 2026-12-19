@@ -1,5 +1,7 @@
 #include "CudaKernels.hpp"
 
+namespace caissa {
+
 namespace nn {
 namespace cuda {
 
@@ -64,3 +66,5 @@ void LaunchAdamUpdate(const AdamUpdateParams& p, cudaStream_t stream)
 
 } // namespace cuda
 } // namespace nn
+
+} // namespace caissa

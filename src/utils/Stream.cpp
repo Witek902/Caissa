@@ -3,6 +3,8 @@
 #include <cstring>
 #include <vector>
 
+namespace caissa {
+
 MemoryInputStream::MemoryInputStream(const std::vector<uint8_t>& buffer)
     : mBuffer(buffer)
     , mPosition(0)
@@ -200,3 +202,5 @@ bool FileOutputStream::IsOK() const
 {
     return mFile;
 }
+
+} // namespace caissa

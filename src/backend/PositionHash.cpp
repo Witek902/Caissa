@@ -1,5 +1,7 @@
 #include "PositionHash.hpp"
 
+namespace caissa {
+
 // 2*6*64 for pieces piece
 // 8 for en passant square
 // 16 for castling rights
@@ -34,3 +36,5 @@ void InitZobristHash()
         s_ZobristHash[i] = xoroshiro128(s);
     }
 }
+
+} // namespace caissa

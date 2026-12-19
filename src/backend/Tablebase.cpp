@@ -6,14 +6,16 @@
 
 #include <stdio.h>
 
-uint32_t g_syzygyProbeLimit = 6;
-
 #ifdef USE_SYZYGY_TABLEBASES
 #include "syzygy/tbprobe.h"
 #endif
 
 #ifdef USE_GAVIOTA_TABLEBASES
 #endif
+
+namespace caissa {
+
+uint32_t g_syzygyProbeLimit = 6;
 
 #ifdef USE_SYZYGY_TABLEBASES
 static Mutex g_syzygyMutex;
@@ -460,3 +462,5 @@ bool ProbeGaviota(const Position&, uint32_t*, int32_t*) { return false; }
 bool ProbeGaviota_Root(const Position&, Move&, uint32_t*, int32_t*) { return false; }
 
 #endif // USE_GAVIOTA_TABLEBASES
+
+} // namespace caissa

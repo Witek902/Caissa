@@ -1,6 +1,8 @@
 #include "TestCommon.hpp"
 #include "../../backend/MoveList.hpp"
 
+namespace caissa {
+
 void RunMoveListTests()
 {
     std::cout << "Running MoveList tests..." << std::endl;
@@ -71,3 +73,5 @@ void RunMoveListTests()
         TEST_EXPECT(packedList.HasMove(pm2));
     }
 }
+
+} // namespace caissa

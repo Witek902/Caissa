@@ -2,6 +2,8 @@
 #include "../../backend/Bitboard.hpp"
 #include "../../backend/Square.hpp"
 
+namespace caissa {
+
 void RunBitboardTests()
 {
     // attacks on empty board
@@ -675,3 +677,5 @@ void RunSquareUtilityTests()
         TEST_EXPECT(Square(Square_a1).AntiDiagonal() != Square(Square_a2).AntiDiagonal());
     }
 }
+
+} // namespace caissa

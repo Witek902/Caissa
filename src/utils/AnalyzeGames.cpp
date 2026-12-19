@@ -17,13 +17,15 @@
 #include <vector>
 
 template<>
-struct std::hash<MaterialKey>
+struct std::hash<caissa::MaterialKey>
 {
-    size_t operator()(const MaterialKey& k) const
+    size_t operator()(const caissa::MaterialKey& k) const
     {
         return std::hash<uint64_t>{}(k.value);
     }
 };
+
+namespace caissa {
 
 static const bool c_collectMaterialStats = false;
 static const bool c_dumpFortressPositions = false;
@@ -386,3 +388,5 @@ void AnalyzeGames()
         }
     }
 }
+
+} // namespace caissa

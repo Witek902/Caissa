@@ -1,5 +1,7 @@
 #include "Square.hpp"
 
+namespace caissa {
+
 alignas(CACHELINE_SIZE) uint8_t Square::sDistances[Square::NumSquares * Square::NumSquares];
 
 Square Square::FromString(const char* str)
@@ -30,3 +32,5 @@ void Square::Init()
         }
     }
 }
+
+} // namespace caissa

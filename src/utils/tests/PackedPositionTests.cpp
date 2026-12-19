@@ -7,6 +7,8 @@
 #include <random>
 #include <string>
 
+namespace caissa {
+
 void RunPackedPositionTests()
 {
     std::cout << "Running PackedPosition tests..." << std::endl;
@@ -98,3 +100,5 @@ void RunPackedPositionTests()
         }
     }
 }
+
+} // namespace caissa

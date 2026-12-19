@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 
+namespace caissa {
+
 using namespace threadpool;
 
 void RunUnitTests(const std::vector<std::string>& args)
@@ -51,3 +53,5 @@ void RunUnitTests(const std::vector<std::string>& args)
     }
     waitable.Wait();
 }
+
+} // namespace caissa

@@ -3,6 +3,8 @@
 #include "../../backend/MoveGen.hpp"
 #include "../../backend/Position.hpp"
 
+namespace caissa {
+
 void RunEvalTests()
 {
     TEST_EXPECT(Evaluate(Position("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")) > 0);
@@ -234,3 +236,5 @@ void RunEvalTests()
         }
     }
 }
+
+} // namespace caissa

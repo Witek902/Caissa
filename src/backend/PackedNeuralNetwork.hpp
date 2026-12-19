@@ -2,6 +2,8 @@
 
 #include "Common.hpp"
 
+namespace caissa {
+
 namespace nn {
 
 struct Accumulator;
@@ -141,3 +143,5 @@ struct alignas(CACHELINE_SIZE) PackedNeuralNetwork
 };
 
 } // namespace nn
+
+} // namespace caissa

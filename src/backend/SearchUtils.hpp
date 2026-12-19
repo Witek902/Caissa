@@ -2,6 +2,8 @@
 
 #include "Common.hpp"
 
+namespace caissa {
+
 class SearchUtils
 {
 public:
@@ -14,3 +16,5 @@ public:
     // reconstruct PV line from cache, outLine must have space for MaxSearchDepth moves, returns PV length
     static uint32_t GetPvLine(const NodeInfo& rootNode, uint32_t maxLength, Move* outLine);
 };
+
+} // namespace caissa

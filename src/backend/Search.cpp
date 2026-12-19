@@ -10,6 +10,8 @@
 
 #include <inttypes.h>
 
+namespace caissa {
+
 // silent warning C4127: conditional expression is constant
 #ifdef _MSC_VER
 #pragma warning(disable: 4127)
@@ -2434,3 +2436,5 @@ ScoreType Search::NegaMax(ThreadData& thread, NodeInfo* node, SearchContext& ctx
 
     return bestValue;
 }
+
+} // namespace caissa

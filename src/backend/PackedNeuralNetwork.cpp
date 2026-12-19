@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include <string.h>
 
+namespace caissa {
+
 namespace nn {
 
 static_assert(sizeof(PackedNeuralNetwork::Header) % CACHELINE_SIZE == 0, "Network header size must be multiple of cacheline size");
@@ -887,3 +889,5 @@ int32_t PackedNeuralNetwork::Run(const uint16_t* stmFeatures, const uint32_t stm
 }
 
 } // namespace nn
+
+} // namespace caissa

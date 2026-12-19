@@ -6,6 +6,8 @@
 #include <inttypes.h>
 #include <stdio.h>
 
+namespace caissa {
+
 void NodeCacheEntry::PrintMoves() const
 {
     DynArray<MoveInfo> sortedMoves;
@@ -155,3 +157,5 @@ NodeCacheEntry* NodeCache::GetEntry(const Position& pos)
     // TODO try other entry index
     return nullptr;
 }
+
+} // namespace caissa

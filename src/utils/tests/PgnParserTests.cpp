@@ -7,6 +7,8 @@
 #include <string>
 #include <vector>
 
+namespace caissa {
+
 static std::vector<Game> ParseAll(const char* pgn)
 {
     std::istringstream ss(pgn);
@@ -245,3 +247,5 @@ void RunPgnParserTests()
 
     std::cout << "PGN parser tests done." << std::endl;
 }
+
+} // namespace caissa

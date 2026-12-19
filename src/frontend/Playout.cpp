@@ -11,6 +11,8 @@
 #include <stdio.h>
 #include <string.h>
 
+namespace caissa {
+
 static constexpr size_t c_transpositionTableSize = 8ull * 1024ull * 1024ull;
 static constexpr uint32_t c_reportIntervalSeconds = 5;
 static constexpr int32_t c_evalRandomization = 1;
@@ -414,3 +416,5 @@ bool PlayoutRunner::IsRunning() const
 {
     return mImpl->numActiveWorkers.load(std::memory_order_relaxed) > 0;
 }
+
+} // namespace caissa

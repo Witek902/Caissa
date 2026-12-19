@@ -1,5 +1,7 @@
 #include "CudaKernels.hpp"
 
+namespace caissa {
+
 namespace nn {
 namespace cuda {
 
@@ -297,3 +299,5 @@ void LaunchSigmoidActivation(CudaBatchData& batch, cudaStream_t stream)
 
 } // namespace cuda
 } // namespace nn
+
+} // namespace caissa

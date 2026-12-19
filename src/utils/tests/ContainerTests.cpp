@@ -6,6 +6,8 @@
 
 #include <string>
 
+namespace caissa {
+
 // counts live instances to check that DynArray constructs and destroys every element exactly once
 struct LifetimeCounter
 {
@@ -260,3 +262,5 @@ void RunContainerTests()
         }
     }
 }
+
+} // namespace caissa

@@ -7,6 +7,8 @@
     #include <immintrin.h>
 #endif
 
+namespace caissa {
+
 // enable validation of NN output (check if incremental updates work correctly)
 //#define VALIDATE_NETWORK_OUTPUT
 
@@ -872,3 +874,5 @@ void NNEvaluator::EnsureAccumulatorUpdated(const nn::PackedNeuralNetwork& networ
 {
     UpdateAccumulators(network, node, cache);
 }
+
+} // namespace caissa

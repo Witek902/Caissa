@@ -9,6 +9,8 @@
     #include <pthread.h>
 #endif
 
+namespace caissa {
+
 // OS thread running a function with a user-data pointer. Must be joined before destruction.
 class Thread
 {
@@ -123,3 +125,5 @@ private:
 
     Mutex& mMutex;
 };
+
+} // namespace caissa

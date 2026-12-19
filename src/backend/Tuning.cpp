@@ -2,6 +2,8 @@
 
 #include <stdio.h>
 
+namespace caissa {
+
 #ifdef ENABLE_TUNING
 
 DynArray<TunableParameter> g_TunableParameters;
@@ -21,3 +23,5 @@ void PrintParametersForTuning()
 }
 
 #endif // ENABLE_TUNING
+
+} // namespace caissa

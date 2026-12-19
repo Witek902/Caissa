@@ -2,6 +2,8 @@
 
 #include "Search.hpp"
 
+namespace caissa {
+
 enum class PreviousSearchHint
 {
     Hit,
@@ -40,3 +42,5 @@ void InitTimeManager(const Game& game, const TimeManagerInitData& data, SearchLi
 
 // update time limits after one search iteration
 void UpdateTimeManager(const TimeManagerUpdateData& data, SearchLimits& limits, TimeManagerState& state);
+
+} // namespace caissa

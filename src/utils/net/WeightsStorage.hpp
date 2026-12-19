@@ -5,6 +5,8 @@
 #include <vector>
 #include <memory>
 
+namespace caissa {
+
 // https://stackoverflow.com/a/8545389
 template <typename T, std::size_t N = 16>
 class AlignmentAllocator
@@ -78,3 +80,5 @@ public:
 using WeightsStoragePtr = std::shared_ptr<WeightsStorage>;
 
 } // namespace nn
+
+} // namespace caissa

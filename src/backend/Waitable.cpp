@@ -1,6 +1,8 @@
 #include "Waitable.hpp"
 #include "Thread.hpp"
 
+namespace caissa {
+
 struct Waitable::Sync
 {
     Mutex mutex;
@@ -44,3 +46,5 @@ void Waitable::OnFinished()
 
     mSync->conditionVariable.NotifyAll();
 }
+
+} // namespace caissa

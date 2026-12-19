@@ -2,6 +2,8 @@
 
 #include "Move.hpp"
 
+namespace caissa {
+
 struct NodeInfo;
 struct NodeCacheEntry;
 
@@ -79,3 +81,5 @@ private:
 
     Move killerMoves[MaxSearchDepth + 1];
 };
+
+} // namespace caissa

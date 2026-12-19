@@ -11,6 +11,8 @@
 #include <thread>
 #include <vector>
 
+namespace caissa {
+
 void GenerateEndgamePositions()
 {
     const uint32_t numPieces = 6;
@@ -187,3 +189,5 @@ void GenerateEndgamePositions()
         thread.join();
     }
 }
+
+} // namespace caissa

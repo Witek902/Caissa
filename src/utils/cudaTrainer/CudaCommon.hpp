@@ -4,6 +4,8 @@
 #include <cstdio>
 #include <cstdlib>
 
+namespace caissa {
+
 #define CUDA_CHECK(call) \
     do { \
         cudaError_t error = call; \
@@ -146,3 +148,5 @@ private:
 
 } // namespace cuda
 } // namespace nn
+
+} // namespace caissa

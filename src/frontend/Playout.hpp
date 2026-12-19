@@ -2,6 +2,8 @@
 
 #include "../backend/Position.hpp"
 
+namespace caissa {
+
 // Plays self-play games from a fixed root position in order to measure search quality
 // at a given nodes-per-move limit. Games are played to a real terminal state, without
 // any eval- or tablebase-based adjudication.
@@ -26,3 +28,5 @@ private:
     struct Impl;
     Impl* mImpl;
 };
+
+} // namespace caissa

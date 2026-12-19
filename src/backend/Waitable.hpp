@@ -4,6 +4,8 @@
 
 #include <atomic>
 
+namespace caissa {
+
 // Helper class allowing for waiting for an event.
 class Waitable final
 {
@@ -32,3 +34,5 @@ private:
     Sync* mSync;
     std::atomic<bool> mFinished;
 };
+
+} // namespace caissa

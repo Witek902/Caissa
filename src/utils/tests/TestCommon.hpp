@@ -5,6 +5,8 @@
 #include <cmath>
 #include <iostream>
 
+namespace caissa {
+
 #define TEST_EXPECT(x)     if (!(x)) { std::cout << "Test failed: " << #x << " at " << __FILE__ << ":" << __LINE__ << std::endl; DEBUG_BREAK(); }
 
 #define TEST_EXPECT_EQ(a, b)     if ((a) != (b)) { std::cout << "Test failed: " << #a << " == " << #b << " (got " << (a) << " != " << (b) << ") at " << __FILE__ << ":" << __LINE__ << std::endl; DEBUG_BREAK(); }
@@ -37,3 +39,5 @@ void RunGameTests();
 void RunPgnParserTests();
 void RunPerftTests(threadpool::TaskBuilder& taskBuilder, bool deep);
 void RunSearchTests();
+
+} // namespace caissa

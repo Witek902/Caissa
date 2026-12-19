@@ -7,6 +7,8 @@
 #include "../TrainingEntry.hpp"
 #include "../../backend/PackedNeuralNetwork.hpp"
 
+namespace caissa {
+
 namespace nn {
 namespace cuda {
 
@@ -161,3 +163,5 @@ __device__ __forceinline__ float FakeQuantize(float w, float scale, float invSca
 
 } // namespace cuda
 } // namespace nn
+
+} // namespace caissa

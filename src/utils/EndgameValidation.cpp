@@ -10,6 +10,8 @@
 #include <iomanip>
 #include <mutex>
 
+namespace caissa {
+
 struct EndgameValidationStats
 {
     uint64_t count = 0;
@@ -420,3 +422,5 @@ void ValidateEndgame()
 
     ValidateEndgame(param);
 }
+
+} // namespace caissa

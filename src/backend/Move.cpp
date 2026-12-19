@@ -1,6 +1,8 @@
 #include "Move.hpp"
 #include "Position.hpp"
 
+namespace caissa {
+
 MoveString PackedMove::ToString() const
 {
     if (FromSquare() == ToSquare())
@@ -50,3 +52,5 @@ MoveString Move::ToString() const
 
     return str;
 }
+
+} // namespace caissa

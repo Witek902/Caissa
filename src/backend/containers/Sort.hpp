@@ -2,6 +2,8 @@
 
 #include "../Common.hpp"
 
+namespace caissa {
+
 // Unstable in-place sort (quicksort with insertion sort for short ranges).
 template<typename T, typename Less>
 void Sort(T* begin, T* end, const Less& less)
@@ -52,3 +54,5 @@ void Sort(T* begin, T* end, const Less& less)
         *j = MoveTemp(value);
     }
 }
+
+} // namespace caissa

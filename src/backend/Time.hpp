@@ -2,6 +2,8 @@
 
 #include "Common.hpp"
 
+namespace caissa {
+
 class TimePoint
 {
 public:
@@ -41,3 +43,5 @@ private:
 #endif // PLATFORM
 
 };
+
+} // namespace caissa

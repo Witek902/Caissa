@@ -5,6 +5,8 @@
 #include "Math.hpp"
 #include "containers/DynArray.hpp"
 
+namespace caissa {
+
 // KPK evaluation is based on Stockfish bitbase:
 // https://github.com/official-stockfish/Stockfish/blob/master/src/bitbase.cpp
 namespace KPKEndgame {
@@ -1168,3 +1170,5 @@ bool EvaluateEndgame(const Position& pos, int32_t& outScore)
 
     return false;
 }
+
+} // namespace caissa

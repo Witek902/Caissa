@@ -12,6 +12,8 @@
 #include <random>
 #include <vector>
 
+namespace caissa {
+
 namespace {
 
 std::vector<uint16_t> GetSortedThreatFeatures(const Position& pos, const Color perspective)
@@ -602,3 +604,5 @@ void RunThreatInputTests()
     TestIncrementalAccumulators();
     TestUnreachableInputs();
 }
+
+} // namespace caissa

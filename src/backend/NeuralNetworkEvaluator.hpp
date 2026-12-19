@@ -4,6 +4,8 @@
 #include "Position.hpp"
 #include "containers/DynArray.hpp"
 
+namespace caissa {
+
 //#define NN_ACCUMULATOR_STATS
 
 struct DirtyPiece
@@ -171,3 +173,5 @@ INLINE uint8_t GetNetworkVariant(const Position& pos)
 }
 
 uint32_t PositionToFeaturesVector(const Position& pos, uint16_t* outFeatures, const Color perspective);
+
+} // namespace caissa

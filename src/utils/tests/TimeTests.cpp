@@ -3,6 +3,8 @@
 #include "../../backend/Time.hpp"
 #include "../../backend/TimeManager.hpp"
 
+namespace caissa {
+
 void RunTimeTests()
 {
     std::cout << "Running Time tests..." << std::endl;
@@ -86,3 +88,5 @@ void RunTimeManagerTests()
         TEST_EXPECT_NEAR(fixedLimits.idealTimeBase.ToSeconds(), 5.0f, 0.1f);
     }
 }
+
+} // namespace caissa

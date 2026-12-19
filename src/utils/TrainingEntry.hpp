@@ -2,6 +2,8 @@
 
 #include <cstdint>
 
+namespace caissa {
+
 // every non-king piece has at most 8 threats, and positions with more than 32 pieces are skipped
 static constexpr uint32_t MaxTrainingThreatFeatures = 8 * 30;
 
@@ -23,3 +25,5 @@ struct TrainingEntry
 };
 
 static_assert(sizeof(TrainingEntry) == 140, "TrainingEntry must not contain padding");
+
+} // namespace caissa

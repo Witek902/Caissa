@@ -3,6 +3,8 @@
 #include "Move.hpp"
 #include "Math.hpp"
 
+namespace caissa {
+
 class Position;
 
 struct TTEntry
@@ -114,3 +116,5 @@ ScoreType ScoreToTT(ScoreType v, int32_t height);
 
 // convert TT score (absolute, position dependent) to search node score (relative to root)
 ScoreType ScoreFromTT(ScoreType v, int32_t height, int32_t fiftyMoveRuleCount);
+
+} // namespace caissa

@@ -12,6 +12,8 @@
 
 #include <atomic>
 
+namespace caissa {
+
 #ifndef CONFIGURATION_FINAL
 #define COLLECT_SEARCH_STATS
 #endif // CONFIGURATION_FINAL
@@ -387,3 +389,5 @@ private:
     uint64_t GetNodesSearched(uint32_t numThreads) const;
     void CollectStats(SearchStats& outStats, uint32_t numThreads) const;
 };
+
+} // namespace caissa

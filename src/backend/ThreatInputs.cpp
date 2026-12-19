@@ -6,6 +6,8 @@
     #include <immintrin.h>
 #endif // USE_AVX2
 
+namespace caissa {
+
 namespace {
 
 static constexpr uint32_t NumPieceCodes = 16;
@@ -902,3 +904,5 @@ bool ValidateThreatDeltas(const Position& before, const Position& after, const C
         EqualFeatures(added, numAdded, expectedAdded, numExpectedAdded) &&
         EqualFeatures(removed, numRemoved, expectedRemoved, numExpectedRemoved);
 }
+
+} // namespace caissa

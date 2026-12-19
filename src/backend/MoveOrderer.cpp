@@ -4,6 +4,8 @@
 
 #include <stdio.h>
 
+namespace caissa {
+
 DEFINE_PARAM(QuietMoveHistoryClear, 802, -2000, 2000);
 DEFINE_PARAM(ContinuationHistoryClear, 762, -2000, 2000);
 DEFINE_PARAM(CapturesHistoryClear, 346, -2000, 2000);
@@ -474,3 +476,5 @@ void MoveOrderer::ScoreMoves(
         moves.entries[i].score = score;
     }
 }
+
+} // namespace caissa
