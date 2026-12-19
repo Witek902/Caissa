@@ -13,7 +13,7 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v2
+      uses: actions/checkout@v7
 
     # libnuma enables the USE_LIBNUMA code path
     - name: Install libnuma
