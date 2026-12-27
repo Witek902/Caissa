@@ -13,12 +13,13 @@ static constexpr uint32_t NumPieceTypes = 7;
 
 // Slot of each victim type inside an attacker's feature block, -1 if the pair is not a feature.
 // A pawn attacking a bishop or a queen, or a bishop or a rook attacking a queen,
-// always implies the threat back. Kings are neither attackers nor victims.
+// always implies the threat back. A pawn attacking a pawn is covered by the pawn pairs.
+// Kings are neither attackers nor victims.
 static constexpr int8_t c_victimSlot[NumPieceTypes][NumPieceTypes] =
 {
     // -   P   N   B   R   Q   K        victim
     { -1, -1, -1, -1, -1, -1, -1 },  // none
-    { -1,  0,  1, -1,  2, -1, -1 },  // pawn
+    { -1, -1,  0, -1,  1, -1, -1 },  // pawn
     { -1,  0,  1,  2,  3,  4, -1 },  // knight
     { -1,  0,  1,  2,  3, -1, -1 },  // bishop
     { -1,  0,  1,  2,  3, -1, -1 },  // rook
@@ -26,7 +27,7 @@ static constexpr int8_t c_victimSlot[NumPieceTypes][NumPieceTypes] =
     { -1, -1, -1, -1, -1, -1, -1 },  // king
 };
 
-static constexpr uint32_t c_numVictimSlots[NumPieceTypes] = { 0, 3, 5, 4, 4, 5, 0 };
+static constexpr uint32_t c_numVictimSlots[NumPieceTypes] = { 0, 2, 5, 4, 4, 5, 0 };
 
 // All tables are indexed by perspective-relative piece codes and oriented squares.
 
@@ -90,7 +91,7 @@ static constexpr uint32_t c_nonKingTypes = PieceBit(Piece::Pawn) | PieceBit(Piec
 
 // the victim masks of ThreatBoards follow c_victimSlot
 static_assert(HasVictimTypes(Piece::None, 0));
-static_assert(HasVictimTypes(Piece::Pawn, PieceBit(Piece::Pawn) | PieceBit(Piece::Knight) | PieceBit(Piece::Rook)));
+static_assert(HasVictimTypes(Piece::Pawn, PieceBit(Piece::Knight) | PieceBit(Piece::Rook)));
 static_assert(HasVictimTypes(Piece::Knight, c_nonKingTypes));
 static_assert(HasVictimTypes(Piece::Bishop, c_nonKingTypes & ~PieceBit(Piece::Queen)));
 static_assert(HasVictimTypes(Piece::Rook, c_nonKingTypes & ~PieceBit(Piece::Queen)));
@@ -154,7 +155,7 @@ struct ThreatBoards
 
         const Bitboard nonQueens = nonKings & ~(whites.queens | blacks.queens);
         victimMasks[(uint32_t)Piece::None] = 0;
-        victimMasks[(uint32_t)Piece::Pawn] = whites.pawns | blacks.pawns | whites.knights | blacks.knights | whites.rooks | blacks.rooks;
+        victimMasks[(uint32_t)Piece::Pawn] = whites.knights | blacks.knights | whites.rooks | blacks.rooks;
         victimMasks[(uint32_t)Piece::Knight] = nonKings;
         victimMasks[(uint32_t)Piece::Bishop] = nonQueens;
         victimMasks[(uint32_t)Piece::Rook] = nonQueens;
@@ -269,6 +270,77 @@ void AppendSliderThreatChanges(const Position& after, const ThreatBoards& boards
             AppendThreat(deltas.added, deltas.numAdded, code, from, boardsAfter.CodeAt(to), to);
         });
     });
+}
+
+// squares of the possible partners of a pawn, by its file
+struct PawnPairMasks
+{
+    uint64_t values[8];
+};
+
+constexpr PawnPairMasks MakePawnPairMasks()
+{
+    PawnPairMasks masks{};
+    for (uint32_t pawnFile = 0; pawnFile < 8; ++pawnFile)
+    {
+        for (uint32_t square = 8; square < 56; ++square)
+        {
+            const uint32_t file = square % 8;
+            if (file <= pawnFile + 1 && pawnFile <= file + 1)
+                masks.values[pawnFile] |= 1ull << square;
+        }
+    }
+    return masks;
+}
+
+static constexpr PawnPairMasks c_pawnPairMasks = MakePawnPairMasks();
+
+// pairs with at least one pawn on the given squares, each pair once
+void AppendPawnPairs(const Position& pos, const Bitboard squares, ThreatRecord* records, uint32_t& numRecords)
+{
+    constexpr uint8_t whitePawn = ThreatPieceCode(Piece::Pawn, White);
+    constexpr uint8_t blackPawn = ThreatPieceCode(Piece::Pawn, Black);
+
+    Bitboard whitePawns = pos.Whites().pawns;
+    Bitboard blackPawns = pos.Blacks().pawns;
+
+    squares.Iterate([&](const Square square) INLINE_LAMBDA
+    {
+        const uint8_t code = (blackPawns & square) ? blackPawn : whitePawn;
+
+        // no pairs of a pawn with itself or with a pawn that already got its pairs
+        whitePawns &= ~square.GetBitboard();
+        blackPawns &= ~square.GetBitboard();
+
+        const Bitboard partners = c_pawnPairMasks.values[square.File()];
+        (whitePawns & partners).Iterate([&](const Square partner) INLINE_LAMBDA
+        {
+            records[numRecords++] = { code, square.Index(), whitePawn, partner.Index() };
+        });
+        (blackPawns & partners).Iterate([&](const Square partner) INLINE_LAMBDA
+        {
+            records[numRecords++] = { code, square.Index(), blackPawn, partner.Index() };
+        });
+    });
+}
+
+INLINE void AppendPawnPairDeltas(const Position& before, const Position& after, ThreatDeltas& deltas)
+{
+    const Bitboard whitesBefore = before.Whites().pawns;
+    const Bitboard blacksBefore = before.Blacks().pawns;
+    const Bitboard whitesAfter = after.Whites().pawns;
+    const Bitboard blacksAfter = after.Blacks().pawns;
+
+    const Bitboard removed = (whitesBefore & ~whitesAfter) | (blacksBefore & ~blacksAfter);
+    const Bitboard added = (whitesAfter & ~whitesBefore) | (blacksAfter & ~blacksBefore);
+
+    if (removed)
+        AppendPawnPairs(before, removed, deltas.removedPairs, deltas.numRemovedPairs);
+    if (added)
+        AppendPawnPairs(after, added, deltas.addedPairs, deltas.numAddedPairs);
+
+    ASSERT(deltas.numRemovedPairs <= nn::MaxChangedPawnPairs);
+    ASSERT(deltas.numAddedPairs <= nn::MaxChangedPawnPairs);
 }
 
 // threat deltas of any move; with AVX2 only castling and en passant come here
@@ -746,9 +818,9 @@ void InitThreatInputs()
                     if (slot < 0)
                         continue;
 
-                    // Pieces of the same type threaten each other both ways (except a pawn defending a pawn),
-                    // so only the threat from the higher square is a feature.
-                    const bool mutual = a == v && (attackerColor != victimColor || attacker != Piece::Pawn);
+                    // pieces of the same type threaten each other both ways, so only the threat from the higher
+                    // square is a feature
+                    const bool mutual = a == v;
 
                     const uint32_t base = blockStart + (victimColor * c_numVictimSlots[a] + (uint32_t)slot) * numPairs;
                     const uint8_t victimCode = ThreatPieceCode((Piece)v, victimColor);
@@ -761,7 +833,7 @@ void InitThreatInputs()
         }
     }
 
-    ASSERT(blockStart == nn::NumThreatInputs);
+    ASSERT(blockStart == nn::NumThreatFeatures);
 }
 
 uint32_t GetThreatFeatureIndex(const ThreatRecord& record, const ThreatOrientation orientation)
@@ -806,6 +878,32 @@ void ThreatRecordsToFeatures(const ThreatRecord* records, uint32_t numRecords, c
     outNumFeatures[Black] = numBlack;
 }
 
+uint32_t GetPawnPairFeatureIndex(const ThreatRecord& record, const ThreatOrientation orientation)
+{
+    // 48 squares per color, the perspective's own pawns first
+    const uint32_t a = 48 * ((record.attacker ^ orientation.pieceXor) >> 3) + (record.from ^ orientation.squareXor) - 8;
+    const uint32_t b = 48 * ((record.victim ^ orientation.pieceXor) >> 3) + (record.to ^ orientation.squareXor) - 8;
+    const uint32_t low = Min(a, b);
+    const uint32_t high = Max(a, b);
+    ASSERT(low < high && high < 96);
+    return nn::NumThreatFeatures + high * (high - 1) / 2 + low;
+}
+
+void AppendPawnPairFeatures(const ThreatRecord* records, uint32_t numRecords, const ThreatOrientation orientation,
+    uint16_t* features, uint32_t& numFeatures)
+{
+    for (uint32_t i = 0; i < numRecords; ++i)
+        features[numFeatures++] = (uint16_t)GetPawnPairFeatureIndex(records[i], orientation);
+}
+
+uint32_t GetPawnPairRecords(const Position& pos, ThreatRecord* outRecords)
+{
+    uint32_t numRecords = 0;
+    AppendPawnPairs(pos, pos.Whites().pawns | pos.Blacks().pawns, outRecords, numRecords);
+    ASSERT(numRecords <= nn::MaxPawnPairRecords);
+    return numRecords;
+}
+
 uint32_t GetThreatRecords(const Position& pos, ThreatRecord* outRecords)
 {
     const ThreatBoards boards(pos);
@@ -837,11 +935,15 @@ void GetThreatDeltas(const Position& before, const Position& after, ThreatDeltas
 {
     outDeltas.numAdded = 0;
     outDeltas.numRemoved = 0;
+    outDeltas.numAddedPairs = 0;
+    outDeltas.numRemovedPairs = 0;
 
     const Bitboard changed = GetChangedSquares(before, after);
     ASSERT(changed.Count() <= 4);
     if (!changed)
         return;
+
+    AppendPawnPairDeltas(before, after, outDeltas);
 
 #ifdef USE_AVX2
     uint64_t planesBefore[4];
@@ -866,7 +968,13 @@ uint32_t PositionToThreatFeatures(const Position& pos, const Color perspective, 
 {
     ThreatRecord records[nn::MaxThreatRecords];
     const uint32_t numRecords = GetThreatRecords(pos, records);
-    return ThreatRecordsToFeatures(records, numRecords, GetThreatOrientation(pos, perspective), outFeatures);
+    ThreatRecord pairs[nn::MaxPawnPairRecords];
+    const uint32_t numPairs = GetPawnPairRecords(pos, pairs);
+
+    const ThreatOrientation orientation = GetThreatOrientation(pos, perspective);
+    uint32_t numFeatures = ThreatRecordsToFeatures(records, numRecords, orientation, outFeatures);
+    AppendPawnPairFeatures(pairs, numPairs, orientation, outFeatures, numFeatures);
+    return numFeatures;
 }
 
 bool ValidateThreatDeltas(const Position& before, const Position& after, const Color perspective)
@@ -875,8 +983,8 @@ bool ValidateThreatDeltas(const Position& before, const Position& after, const C
     if (IsThreatMirrored(before, perspective) != IsThreatMirrored(after, perspective))
         return true;
 
-    uint16_t featuresBefore[nn::MaxThreatRecords];
-    uint16_t featuresAfter[nn::MaxThreatRecords];
+    uint16_t featuresBefore[nn::MaxThreatFeatures];
+    uint16_t featuresAfter[nn::MaxThreatFeatures];
     const uint32_t numBefore = PositionToThreatFeatures(before, perspective, featuresBefore);
     const uint32_t numAfter = PositionToThreatFeatures(after, perspective, featuresAfter);
 
@@ -884,8 +992,8 @@ bool ValidateThreatDeltas(const Position& before, const Position& after, const C
     Sort(featuresBefore, featuresBefore + numBefore, less);
     Sort(featuresAfter, featuresAfter + numAfter, less);
 
-    uint16_t expectedAdded[nn::MaxThreatRecords];
-    uint16_t expectedRemoved[nn::MaxThreatRecords];
+    uint16_t expectedAdded[nn::MaxThreatFeatures];
+    uint16_t expectedRemoved[nn::MaxThreatFeatures];
     const uint32_t numExpectedAdded = SubtractSortedFeatures(featuresAfter, numAfter, featuresBefore, numBefore, expectedAdded);
     const uint32_t numExpectedRemoved = SubtractSortedFeatures(featuresBefore, numBefore, featuresAfter, numAfter, expectedRemoved);
 
@@ -893,10 +1001,12 @@ bool ValidateThreatDeltas(const Position& before, const Position& after, const C
     GetThreatDeltas(before, after, deltas);
 
     const ThreatOrientation orientation = GetThreatOrientation(after, perspective);
-    uint16_t added[nn::MaxChangedThreats];
-    uint16_t removed[nn::MaxChangedThreats];
-    const uint32_t numAdded = ThreatRecordsToFeatures(deltas.added, deltas.numAdded, orientation, added);
-    const uint32_t numRemoved = ThreatRecordsToFeatures(deltas.removed, deltas.numRemoved, orientation, removed);
+    uint16_t added[nn::MaxChangedThreatFeatures];
+    uint16_t removed[nn::MaxChangedThreatFeatures];
+    uint32_t numAdded = ThreatRecordsToFeatures(deltas.added, deltas.numAdded, orientation, added);
+    uint32_t numRemoved = ThreatRecordsToFeatures(deltas.removed, deltas.numRemoved, orientation, removed);
+    AppendPawnPairFeatures(deltas.addedPairs, deltas.numAddedPairs, orientation, added, numAdded);
+    AppendPawnPairFeatures(deltas.removedPairs, deltas.numRemovedPairs, orientation, removed, numRemoved);
 
     return
         EqualFeatures(added, numAdded, expectedAdded, numExpectedAdded) &&

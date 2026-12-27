@@ -305,14 +305,11 @@ INLINE static uint32_t DirtyPieceToFeatureIndex(const Piece piece, const Color p
 // threat accumulators of both perspectives from scratch
 static void RefreshThreatInputs(const nn::PackedNeuralNetwork& network, const Position& pos, nn::Accumulator& stmThreatAccum, nn::Accumulator& nstmThreatAccum)
 {
-    ThreatRecord records[nn::MaxThreatRecords];
-    const uint32_t numRecords = GetThreatRecords(pos, records);
-
-    uint16_t features[nn::MaxThreatRecords];
-    uint32_t numFeatures = ThreatRecordsToFeatures(records, numRecords, GetThreatOrientation(pos, pos.GetSideToMove()), features);
+    uint16_t features[nn::MaxThreatFeatures];
+    uint32_t numFeatures = PositionToThreatFeatures(pos, pos.GetSideToMove(), features);
     stmThreatAccum.RefreshThreats(network.threatWeights, numFeatures, features);
 
-    numFeatures = ThreatRecordsToFeatures(records, numRecords, GetThreatOrientation(pos, pos.GetSideToMove() ^ 1), features);
+    numFeatures = PositionToThreatFeatures(pos, pos.GetSideToMove() ^ 1, features);
     nstmThreatAccum.RefreshThreats(network.threatWeights, numFeatures, features);
 }
 
@@ -335,10 +332,10 @@ int32_t NNEvaluator::Evaluate(const nn::PackedNeuralNetwork& network, const Posi
     const uint32_t numTheirFeatures = PositionToFeaturesVector(pos, theirFeatures, pos.GetSideToMove() ^ 1);
     ASSERT(numTheirFeatures <= maxFeatures);
 
-    uint16_t ourThreatFeatures[nn::MaxThreatRecords];
+    uint16_t ourThreatFeatures[nn::MaxThreatFeatures];
     const uint32_t numThreatFeatures = PositionToThreatFeatures(pos, pos.GetSideToMove(), ourThreatFeatures);
 
-    uint16_t theirThreatFeatures[nn::MaxThreatRecords];
+    uint16_t theirThreatFeatures[nn::MaxThreatFeatures];
     const uint32_t numTheirThreatFeatures = PositionToThreatFeatures(pos, pos.GetSideToMove() ^ 1, theirThreatFeatures);
     ASSERT(numTheirThreatFeatures == numThreatFeatures);
     UNUSED(numTheirThreatFeatures);
@@ -673,7 +670,7 @@ INLINE static bool UpdateBothFromParent(const nn::PackedNeuralNetwork& network, 
 #ifdef VALIDATE_THREAT_INPUTS
 static void ValidateThreatAccumulator(const nn::PackedNeuralNetwork& network, const NodeInfo& node, const Color perspective)
 {
-    uint16_t features[nn::MaxThreatRecords];
+    uint16_t features[nn::MaxThreatFeatures];
     const uint32_t numFeatures = PositionToThreatFeatures(node.position, perspective, features);
     nn::Accumulator reference;
     reference.RefreshThreats(network.threatWeights, numFeatures, features);
@@ -733,8 +730,8 @@ static void UpdateThreatAccumulators(const nn::PackedNeuralNetwork& network, Nod
 
         const bool update[2] = { firstNode[White] && nodePtr >= firstNode[White], firstNode[Black] && nodePtr >= firstNode[Black] };
 
-        uint16_t addedFeatures[2][nn::MaxChangedThreats];
-        uint16_t removedFeatures[2][nn::MaxChangedThreats];
+        uint16_t addedFeatures[2][nn::MaxChangedThreatFeatures];
+        uint16_t removedFeatures[2][nn::MaxChangedThreatFeatures];
         uint32_t numAdded[2] = { 0, 0 };
         uint32_t numRemoved[2] = { 0, 0 };
         if (update[White] && update[Black])
@@ -747,6 +744,14 @@ static void UpdateThreatAccumulators(const nn::PackedNeuralNetwork& network, Nod
             const Color c = update[White] ? White : Black;
             numAdded[c] = ThreatRecordsToFeatures(deltas.added, deltas.numAdded, orientations[c], addedFeatures[c]);
             numRemoved[c] = ThreatRecordsToFeatures(deltas.removed, deltas.numRemoved, orientations[c], removedFeatures[c]);
+        }
+
+        for (Color c = 0; c < 2; ++c)
+        {
+            if (!update[c])
+                continue;
+            AppendPawnPairFeatures(deltas.addedPairs, deltas.numAddedPairs, orientations[c], addedFeatures[c], numAdded[c]);
+            AppendPawnPairFeatures(deltas.removedPairs, deltas.numRemovedPairs, orientations[c], removedFeatures[c], numRemoved[c]);
         }
 
         // a perspective without changed features shares its parent's accumulator
@@ -799,14 +804,17 @@ static void UpdateThreatAccumulators(const nn::PackedNeuralNetwork& network, Nod
     {
         ThreatRecord records[nn::MaxThreatRecords];
         const uint32_t numRecords = GetThreatRecords(node.position, records);
+        ThreatRecord pairs[nn::MaxPawnPairRecords];
+        const uint32_t numPairs = GetPawnPairRecords(node.position, pairs);
 
         for (Color c = 0; c < 2; ++c)
         {
             if (!rebuild[c])
                 continue;
 
-            uint16_t features[nn::MaxThreatRecords];
-            const uint32_t numFeatures = ThreatRecordsToFeatures(records, numRecords, orientations[c], features);
+            uint16_t features[nn::MaxThreatFeatures];
+            uint32_t numFeatures = ThreatRecordsToFeatures(records, numRecords, orientations[c], features);
+            AppendPawnPairFeatures(pairs, numPairs, orientations[c], features, numFeatures);
             nn::Accumulator& target = node.accumulatorData[2 + c];
             target.RefreshThreats(network.threatWeights, numFeatures, features);
             node.threatAccumulatorPtr[c] = &target;

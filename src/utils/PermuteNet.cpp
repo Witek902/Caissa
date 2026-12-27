@@ -110,7 +110,7 @@ uint64_t CollectSamples(const char* path, const nn::PackedNeuralNetwork& net, ui
                 uint16_t features[64];
                 const uint32_t numFeatures = PositionToFeaturesVector(pos, features, perspective);
 
-                uint16_t threatFeatures[nn::MaxThreatRecords];
+                uint16_t threatFeatures[nn::MaxThreatFeatures];
                 const uint32_t numThreatFeatures = PositionToThreatFeatures(pos, perspective, threatFeatures);
 
                 nn::Accumulator pieces;
@@ -340,8 +340,8 @@ bool VerifyIdentical(const char* path, const nn::PackedNeuralNetwork& a, const n
             const uint32_t numNstm = PositionToFeaturesVector(pos, nstmFeatures, stm ^ 1);
             const uint32_t variant = GetNetworkVariant(pos);
 
-            uint16_t stmThreatFeatures[nn::MaxThreatRecords];
-            uint16_t nstmThreatFeatures[nn::MaxThreatRecords];
+            uint16_t stmThreatFeatures[nn::MaxThreatFeatures];
+            uint16_t nstmThreatFeatures[nn::MaxThreatFeatures];
             const uint32_t numThreats = PositionToThreatFeatures(pos, stm, stmThreatFeatures);
             VERIFY(PositionToThreatFeatures(pos, stm ^ 1, nstmThreatFeatures) == numThreats);
 

@@ -558,5 +558,21 @@ std::vector<bool> GetUnreachableThreatInputs()
         }
     }
 
+    // every pair of pawns on the 48 squares they can stand on
+    const Bitboard pawnSquares = ~backRanks;
+    for (uint32_t colors = 0; colors < 4; ++colors)
+    {
+        const uint8_t pawnA = ThreatPieceCode(Piece::Pawn, (Color)(colors & 1));
+        const uint8_t pawnB = ThreatPieceCode(Piece::Pawn, (Color)(colors >> 1));
+        pawnSquares.Iterate([&](const Square a)
+        {
+            pawnSquares.Iterate([&](const Square b)
+            {
+                if (a != b && std::abs((int32_t)a.File() - (int32_t)b.File()) <= 1)
+                    unreachable[GetPawnPairFeatureIndex({ pawnA, a.Index(), pawnB, b.Index() }, identity)] = false;
+            });
+        });
+    }
+
     return unreachable;
 }

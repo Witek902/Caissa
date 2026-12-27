@@ -6,13 +6,17 @@ namespace nn {
 
 struct Accumulator;
 
-static constexpr uint32_t CurrentVersion = 18;
+static constexpr uint32_t CurrentVersion = 19;
 static constexpr uint32_t MagicNumber = 0x43534E4E; // 'CSNN'
 
 static constexpr uint32_t NumKingBuckets = 32;
 static constexpr uint32_t NumNetworkInputs = NumKingBuckets * 12 * 64;
-// threat inputs (ThreatInputs.hpp) have their own index space and weight block
-static constexpr uint32_t NumThreatInputs = 60144;
+// Threat inputs and pawn-pair inputs (ThreatInputs.hpp) share an index space and weight block of their own,
+// the pawn pairs after the threats.
+static constexpr uint32_t NumThreatFeatures = 59808;
+static constexpr uint32_t NumPawnPairFeatures = 96 * 95 / 2;
+static constexpr uint32_t NumThreatInputs = NumThreatFeatures + NumPawnPairFeatures;
+static_assert(NumThreatInputs <= 65536, "feature indices are 16-bit");
 static constexpr uint32_t AccumulatorSize = 768;
 static constexpr uint32_t OutputSize = 1;
 // output subnet variant = piece count bucket * 2 + "any queen on the board"

@@ -1145,8 +1145,8 @@ bool UniversalChessInterface::Command_ScoreMoves()
     return true;
 }
 
-// prints a threat as e.g. "wN f3 -> bP e5"
-static void PrintThreat(const ThreatRecord& record)
+// prints a threat as e.g. "wN f3 -> bP e5", a pawn pair as "wP e4 -- bP e5"
+static void PrintThreat(const ThreatRecord& record, bool isPawnPair)
 {
     const auto pieceName = [](const uint8_t code, char* outName)
     {
@@ -1159,7 +1159,7 @@ static void PrintThreat(const ThreatRecord& record)
     char victim[3];
     pieceName(record.attacker, attacker);
     pieceName(record.victim, victim);
-    printf("%s %s -> %s %s", attacker, Square((uint32_t)record.from).ToString().CStr(), victim, Square((uint32_t)record.to).ToString().CStr());
+    printf("%s %s %s %s %s", attacker, Square((uint32_t)record.from).ToString().CStr(), isPawnPair ? "--" : "->", victim, Square((uint32_t)record.to).ToString().CStr());
 }
 
 static void PrintSortedFeatures(const char* title, uint16_t* features, uint32_t numFeatures)
@@ -1179,6 +1179,8 @@ bool UniversalChessInterface::Command_ThreatFeatures(const CommandArgs& args)
     {
         ThreatRecord records[nn::MaxThreatRecords];
         const uint32_t numRecords = GetThreatRecords(pos, records);
+        ThreatRecord pairs[nn::MaxPawnPairRecords];
+        const uint32_t numPairs = GetPawnPairRecords(pos, pairs);
 
         for (Color perspective = 0; perspective < 2; ++perspective)
         {
@@ -1187,29 +1189,31 @@ bool UniversalChessInterface::Command_ThreatFeatures(const CommandArgs& args)
             struct Feature
             {
                 uint32_t index;
-                uint32_t record;
+                const ThreatRecord* record;
             };
 
-            Feature features[nn::MaxThreatRecords];
+            Feature features[nn::MaxThreatFeatures];
             uint32_t numFeatures = 0;
             for (uint32_t i = 0; i < numRecords; ++i)
             {
                 const uint32_t index = GetThreatFeatureIndex(records[i], orientation);
                 if (index < nn::NumThreatInputs)
-                    features[numFeatures++] = { index, i };
+                    features[numFeatures++] = { index, &records[i] };
             }
+            for (uint32_t i = 0; i < numPairs; ++i)
+                features[numFeatures++] = { GetPawnPairFeatureIndex(pairs[i], orientation), &pairs[i] };
             Sort(features, features + numFeatures, [](const Feature& a, const Feature& b) { return a.index < b.index; });
 
-            printf("%s perspective (king %s, %s): %u threat features\n",
+            printf("%s perspective (king %s, %s): %u threat features (%u pawn pairs)\n",
                 perspective == White ? "White" : "Black",
                 pos.GetSide(perspective).GetKingSquare().ToString().CStr(),
                 IsThreatMirrored(pos, perspective) ? "mirrored" : "not mirrored",
-                numFeatures);
+                numFeatures, numPairs);
 
             for (uint32_t i = 0; i < numFeatures; ++i)
             {
                 printf("  %5u  ", features[i].index);
-                PrintThreat(records[features[i].record]);
+                PrintThreat(*features[i].record, features[i].index >= nn::NumThreatFeatures);
                 printf("\n");
             }
         }
@@ -1228,21 +1232,20 @@ bool UniversalChessInterface::Command_ThreatFeatures(const CommandArgs& args)
     ThreatDeltas deltas;
     GetThreatDeltas(pos, child, deltas);
 
-    printf("Removed threats (%u):\n", deltas.numRemoved);
-    for (uint32_t i = 0; i < deltas.numRemoved; ++i)
+    const auto printRecords = [](const char* title, const ThreatRecord* records, uint32_t numRecords, bool arePawnPairs)
     {
-        printf("  ");
-        PrintThreat(deltas.removed[i]);
-        printf("\n");
-    }
-
-    printf("Added threats (%u):\n", deltas.numAdded);
-    for (uint32_t i = 0; i < deltas.numAdded; ++i)
-    {
-        printf("  ");
-        PrintThreat(deltas.added[i]);
-        printf("\n");
-    }
+        printf("%s (%u):\n", title, numRecords);
+        for (uint32_t i = 0; i < numRecords; ++i)
+        {
+            printf("  ");
+            PrintThreat(records[i], arePawnPairs);
+            printf("\n");
+        }
+    };
+    printRecords("Removed threats", deltas.removed, deltas.numRemoved, false);
+    printRecords("Added threats", deltas.added, deltas.numAdded, false);
+    printRecords("Removed pawn pairs", deltas.removedPairs, deltas.numRemovedPairs, true);
+    printRecords("Added pawn pairs", deltas.addedPairs, deltas.numAddedPairs, true);
 
     for (Color perspective = 0; perspective < 2; ++perspective)
     {
@@ -1255,10 +1258,12 @@ bool UniversalChessInterface::Command_ThreatFeatures(const CommandArgs& args)
         }
 
         const ThreatOrientation orientation = GetThreatOrientation(child, perspective);
-        uint16_t removed[nn::MaxChangedThreats];
-        uint16_t added[nn::MaxChangedThreats];
-        const uint32_t numRemoved = ThreatRecordsToFeatures(deltas.removed, deltas.numRemoved, orientation, removed);
-        const uint32_t numAdded = ThreatRecordsToFeatures(deltas.added, deltas.numAdded, orientation, added);
+        uint16_t removed[nn::MaxChangedThreatFeatures];
+        uint16_t added[nn::MaxChangedThreatFeatures];
+        uint32_t numRemoved = ThreatRecordsToFeatures(deltas.removed, deltas.numRemoved, orientation, removed);
+        uint32_t numAdded = ThreatRecordsToFeatures(deltas.added, deltas.numAdded, orientation, added);
+        AppendPawnPairFeatures(deltas.removedPairs, deltas.numRemovedPairs, orientation, removed, numRemoved);
+        AppendPawnPairFeatures(deltas.addedPairs, deltas.numAddedPairs, orientation, added, numAdded);
 
         printf("%s perspective: %s\n", name, ValidateThreatDeltas(pos, child, perspective) ? "match" : "MISMATCH");
         PrintSortedFeatures("removed features", removed, numRemoved);

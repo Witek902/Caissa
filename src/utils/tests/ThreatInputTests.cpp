@@ -7,6 +7,8 @@
 #include "../../backend/ThreatInputs.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <random>
@@ -16,22 +18,17 @@ namespace {
 
 std::vector<uint16_t> GetSortedThreatFeatures(const Position& pos, const Color perspective)
 {
-    uint16_t features[nn::MaxThreatRecords];
+    uint16_t features[nn::MaxThreatFeatures];
     const uint32_t numFeatures = PositionToThreatFeatures(pos, perspective, features);
     std::vector<uint16_t> result(features, features + numFeatures);
     std::sort(result.begin(), result.end());
     return result;
 }
 
-bool IsMutualPair(const Piece attacker, const Color attackerColor, const Piece victim, const Color victimColor)
-{
-    return attacker == victim && (attackerColor != victimColor || attacker != Piece::Pawn);
-}
-
 bool IsFeaturePair(const Piece attacker, const Piece victim)
 {
     if (victim == Piece::King) return false;
-    if (attacker == Piece::Pawn) return victim != Piece::Bishop && victim != Piece::Queen;
+    if (attacker == Piece::Pawn) return victim == Piece::Knight || victim == Piece::Rook;
     if (attacker == Piece::Bishop || attacker == Piece::Rook) return victim != Piece::Queen;
     return true;
 }
@@ -75,7 +72,7 @@ void TestFeatureLayout()
                             const uint32_t index = GetThreatFeatureIndex(record, identity);
 
                             bool expectFeature = IsFeaturePair(attacker, victim);
-                            if (IsMutualPair(attacker, attackerColor, victim, victimColor))
+                            if (attacker == victim)
                                 expectFeature &= from > to;
 
                             TEST_EXPECT_EQ(index < nn::NumThreatInputs, expectFeature);
@@ -93,19 +90,54 @@ void TestFeatureLayout()
     }
 
     // the rest are the unused halves of the same-type blocks
-    TEST_EXPECT_EQ(numUsed, 53564u);
+    TEST_EXPECT_EQ(numUsed, 53312u);
 }
 
-// index lists from another engines that uses the same threats layout
+// every pair of pawns on the same or adjacent files has its own feature after the threats, in either order
+void TestPawnPairLayout()
+{
+    const ThreatOrientation identity = { 0, 0 };
+
+    std::vector<uint32_t> useCount(nn::NumThreatInputs, 0);
+    for (uint32_t a = 0; a < 128; ++a)
+    {
+        for (uint32_t b = 0; b < 128; ++b)
+        {
+            const Square squareA(a % 64), squareB(b % 64);
+            if (squareA == squareB || squareA.Rank() == 0 || squareA.Rank() == 7 || squareB.Rank() == 0 || squareB.Rank() == 7)
+                continue;
+            if (std::abs((int32_t)squareA.File() - (int32_t)squareB.File()) > 1)
+                continue;
+
+            const ThreatRecord record =
+            {
+                ThreatPieceCode(Piece::Pawn, (Color)(a / 64)), squareA.Index(),
+                ThreatPieceCode(Piece::Pawn, (Color)(b / 64)), squareB.Index()
+            };
+            const uint32_t index = GetPawnPairFeatureIndex(record, identity);
+            TEST_EXPECT(index >= nn::NumThreatFeatures && index < nn::NumThreatInputs);
+            useCount[index]++;
+        }
+    }
+
+    TEST_EXPECT_EQ(std::count(useCount.begin(), useCount.end(), 2u), 1488);
+    TEST_EXPECT_EQ(std::count(useCount.begin(), useCount.end(), 0u), (ptrdiff_t)nn::NumThreatInputs - 1488);
+}
+
+// index lists of another engine that uses the same threat layout, followed by the pawn pairs
 void TestGoldenFeatures()
 {
     {
         const std::vector<uint16_t> expected =
         {
-            506,   525,   3878,  3879,  3899,  3900,  8351,  8449,
-            9240,  9344,  15603, 15604, 15605, 18512, 32570, 32589,
-            36699, 36700, 36720, 36721, 42790, 42888, 43687, 43791,
-            54247, 54248, 54249, 57166,
+            338,   357,   3710,  3711,  3731,  3732,  8183,  8281,
+            9072,  9176,  15435, 15436, 15437, 18344, 32234, 32253,
+            36363, 36364, 36384, 36385, 42454, 42552, 43351, 43455,
+            53911, 53912, 53913, 56830, 59808, 59810, 59813, 59817,
+            59822, 59828, 59835, 63636, 63637, 63724, 63725, 63726,
+            63812, 63814, 63815, 63816, 63902, 63905, 63906, 63907,
+            63993, 63997, 63998, 63999, 64085, 64090, 64091, 64092,
+            64178, 64184, 64185, 64186, 64272, 64279, 64280, 64367,
         };
 
         const Position pos(Position::InitPositionFEN);
@@ -116,21 +148,29 @@ void TestGoldenFeatures()
     {
         const std::vector<uint16_t> whiteExpected =
         {
-            34,    95,    605,   606,   608,   1276,  2034,  2374,
-            2376,  2377,  4517,  8351,  8449,  15907, 15908, 15919,
-            17370, 18821, 23190, 24659, 30086, 30134, 30195, 30397,
-            30398, 30401, 30488, 30491, 30807, 30809, 30840, 32491,
-            32521, 33531, 35486, 37185, 38306, 42786, 42888, 54045,
-            54050, 54054, 54055, 55505,
+            11,    437,   438,   440,   1108,  1866,  2206,  2208,
+            2209,  4349,  8183,  8281,  15739, 15740, 15751, 17202,
+            18653, 23022, 24491, 29943, 30152, 30155, 30471, 30473,
+            30504, 32155, 32185, 33195, 35150, 36849, 37970, 42450,
+            42552, 53709, 53714, 53718, 53719, 55169, 59808, 59810,
+            59828, 59835, 59981, 60191, 60205, 61348, 61349, 62228,
+            62229, 62230, 63048, 63049, 63050, 63104, 63213, 63230,
+            63239, 63814, 63815, 63832, 63894, 63896, 63999, 64013,
+            64022, 64077, 64091, 64092, 64114, 64156, 64178, 64279,
+            64280, 64343,
         };
         const std::vector<uint16_t> blackExpected =
         {
-            3,     4,     7,     94,    97,    389,   581,   612,
-            1619,  2263,  2265,  2293,  4490,  5607,  8355,  8449,
-            15752, 15753, 15758, 15765, 17213, 30107, 30143, 30372,
-            30489, 30710, 30711, 30712, 32510, 32512, 32515, 33186,
-            33740, 35517, 37212, 42790, 42888, 46560, 48008, 53839,
-            53847, 53848, 55300, 56761,
+            10,    13,    221,   413,   444,   1451,  2095,  2097,
+            2125,  4322,  5439,  8187,  8281,  15584, 15585, 15590,
+            15597, 17045, 30153, 30374, 30375, 30376, 32174, 32176,
+            32179, 32850, 33404, 35181, 36876, 42454, 42552, 46224,
+            47672, 53503, 53511, 53512, 54964, 56425, 59822, 59846,
+            59865, 59867, 60248, 60250, 60313, 62090, 62091, 62097,
+            62585, 62587, 62594, 62651, 63645, 63668, 63726, 63733,
+            63756, 63812, 63815, 63822, 63824, 63888, 63902, 64090,
+            64091, 64116, 64154, 64184, 64186, 64209, 64272, 64280,
+            64303, 64367,
         };
 
         const Position pos("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
@@ -158,6 +198,8 @@ static const char* c_testPositions[] =
     "nrkb1qbr/pp1pppp1/5n2/7p/2p5/1N1NPP2/PPPP2PP/1RKB1QBR w HBhb - 0 9",
     "rnkrbbq1/pppppnp1/7p/8/1B1Q1p2/3P1P2/PPP1P1PP/RNKR1B1N w DAda - 2 9",
     "1r2k1r1/pppppppp/8/8/8/8/PPPPPPPP/1R2K1R1 w GBgb - 0 1",
+    "4k3/8/8/pPpPpPpP/8/8/8/4K3 w - a6 0 1",
+    "4k3/pppppppp/PpPpPpPp/pPpPpPpP/PpPpPpPp/pPpPpPpP/PPPPPPPP/4K3 w - - 0 1",
     "qQqQqQqk/QqQqQqbq/qQqQqQqQ/QqQqQqQq/qQqQqQqQ/QqQqQqQq/qQqQqQBQ/QqQqQqQK w - - 0 1",
 };
 
@@ -205,7 +247,7 @@ void TestDeltasOfAllMoves()
         for (uint32_t i = 0; i < moves.Size(); ++i)
             ValidateMove(pos, moves.GetMove(i));
 
-        // a null move changes no threats
+        // a null move changes no threats and no pawn pairs
         Position nullMovePos = pos;
         if (!pos.IsInCheck() && nullMovePos.DoNullMove())
         {
@@ -213,6 +255,8 @@ void TestDeltasOfAllMoves()
             GetThreatDeltas(pos, nullMovePos, deltas);
             TEST_EXPECT_EQ(deltas.numAdded, 0u);
             TEST_EXPECT_EQ(deltas.numRemoved, 0u);
+            TEST_EXPECT_EQ(deltas.numAddedPairs, 0u);
+            TEST_EXPECT_EQ(deltas.numRemovedPairs, 0u);
         }
     }
 }
@@ -289,7 +333,7 @@ void TestIncrementalAccumulators()
             TEST_EXPECT(memcmp(reference.values, node.accumulatorPtr[perspective]->values, sizeof(reference.values)) == 0);
 
             // plain loop, independent of the engine's threat row kernels
-            uint16_t threatFeatures[nn::MaxThreatRecords];
+            uint16_t threatFeatures[nn::MaxThreatFeatures];
             const uint32_t numThreatFeatures = PositionToThreatFeatures(node.position, perspective, threatFeatures);
             int16_t threatReference[nn::AccumulatorSize] = {};
             for (uint32_t j = 0; j < numThreatFeatures; ++j)
@@ -438,7 +482,7 @@ void TestUnreachableInputs()
             for (uint32_t i = 0; i < numFeatures; ++i)
                 TEST_EXPECT(!unreachablePieceInputs[features[i]]);
 
-            uint16_t threatFeatures[nn::MaxThreatRecords];
+            uint16_t threatFeatures[nn::MaxThreatFeatures];
             const uint32_t numThreatFeatures = PositionToThreatFeatures(pos, perspective, threatFeatures);
             for (uint32_t i = 0; i < numThreatFeatures; ++i)
                 TEST_EXPECT(!unreachableThreatInputs[threatFeatures[i]]);
@@ -522,6 +566,34 @@ std::vector<uint32_t> GetNaiveThreatRecords(const Position& pos)
     return records;
 }
 
+// features of the pawn pairs found by comparing all squares, sorted
+std::vector<uint16_t> GetNaivePawnPairFeatures(const Position& pos, const Color perspective, const uint32_t squareFlip)
+{
+    // 0-47 for the perspective's own pawns, 48-95 for the other side's
+    std::vector<uint32_t> pawns;
+    for (Color color = 0; color < 2; ++color)
+    {
+        for (uint32_t square = 0; square < 64; ++square)
+        {
+            if (pos.GetSide(color).GetPieceAtSquare(Square(square)) == Piece::Pawn)
+                pawns.push_back((color == perspective ? 0 : 48) + (square ^ squareFlip) - 8);
+        }
+    }
+    std::sort(pawns.begin(), pawns.end());
+
+    std::vector<uint16_t> features;
+    for (size_t high = 0; high < pawns.size(); ++high)
+    {
+        for (size_t low = 0; low < high; ++low)
+        {
+            if (std::abs((int32_t)(pawns[high] % 8) - (int32_t)(pawns[low] % 8)) <= 1)
+                features.push_back((uint16_t)(nn::NumThreatFeatures + pawns[high] * (pawns[high] - 1) / 2 + pawns[low]));
+        }
+    }
+    std::sort(features.begin(), features.end());
+    return features;
+}
+
 void CheckAgainstNaiveReference(const Position& pos)
 {
     const std::vector<uint32_t> expected = GetNaiveThreatRecords(pos);
@@ -545,10 +617,15 @@ void CheckAgainstNaiveReference(const Position& pos)
             const uint8_t victim = (uint8_t)(record >> 8);
             const uint32_t from = ((record >> 16) & 0xFF) ^ squareFlip;
             const uint32_t to = (record & 0xFF) ^ squareFlip;
-            const bool mutual = IsMutualPair((Piece)(attacker & 7), (Color)(attacker >> 3), (Piece)(victim & 7), (Color)(victim >> 3));
+            const bool mutual = (attacker & 7) == (victim & 7);
             expectedFeatures += !(mutual && from < to);
         }
-        TEST_EXPECT_EQ(GetSortedThreatFeatures(pos, perspective).size(), (size_t)expectedFeatures);
+
+        // the pawn pairs come after the threats
+        const std::vector<uint16_t> features = GetSortedThreatFeatures(pos, perspective);
+        const auto firstPair = std::lower_bound(features.begin(), features.end(), (uint16_t)nn::NumThreatFeatures);
+        TEST_EXPECT_EQ(firstPair - features.begin(), (ptrdiff_t)expectedFeatures);
+        TEST_EXPECT(std::vector<uint16_t>(firstPair, features.end()) == GetNaivePawnPairFeatures(pos, perspective, squareFlip));
     }
 }
 
@@ -594,6 +671,7 @@ void TestNaiveReference()
 void RunThreatInputTests()
 {
     TestFeatureLayout();
+    TestPawnPairLayout();
     TestGoldenFeatures();
     TestSymmetry();
     TestNaiveReference();
