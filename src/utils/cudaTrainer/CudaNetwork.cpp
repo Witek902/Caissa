@@ -226,7 +226,7 @@ void CudaNeuralNetwork::InitRandomWeights(uint32_t seed)
         m_featureTransformerWeights->m_weights.Get() + c_numNetworkInputs * c_accumulatorSize,
         0, FactorizerInputs * c_accumulatorSize * sizeof(float)));
 
-    // small, as a position has up to ~60 threat features on top of its piece features
+    // small, as a position has up to ~100 threat features on top of its piece features
     m_threatWeights->Init(seed + 4, 0.005f);
 
     // He initialization, appropriate for the (clipped) ReLU activations of the output subnet

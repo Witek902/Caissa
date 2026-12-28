@@ -272,6 +272,10 @@ void AppendSliderThreatChanges(const Position& after, const ThreatBoards& boards
     });
 }
 
+// Squares with pawn pairs. Non-standard positions can have white pawns on the first rank and black pawns on the last
+// one; they have no pairs.
+static constexpr uint64_t c_pawnPairSquares = 0x00FFFFFFFFFFFF00ull;
+
 // squares of the possible partners of a pawn, by its file
 struct PawnPairMasks
 {
@@ -283,10 +287,10 @@ constexpr PawnPairMasks MakePawnPairMasks()
     PawnPairMasks masks{};
     for (uint32_t pawnFile = 0; pawnFile < 8; ++pawnFile)
     {
-        for (uint32_t square = 8; square < 56; ++square)
+        for (uint32_t square = 0; square < 64; ++square)
         {
             const uint32_t file = square % 8;
-            if (file <= pawnFile + 1 && pawnFile <= file + 1)
+            if (((c_pawnPairSquares >> square) & 1) && file <= pawnFile + 1 && pawnFile <= file + 1)
                 masks.values[pawnFile] |= 1ull << square;
         }
     }
@@ -304,7 +308,7 @@ void AppendPawnPairs(const Position& pos, const Bitboard squares, ThreatRecord* 
     Bitboard whitePawns = pos.Whites().pawns;
     Bitboard blackPawns = pos.Blacks().pawns;
 
-    squares.Iterate([&](const Square square) INLINE_LAMBDA
+    (squares & Bitboard(c_pawnPairSquares)).Iterate([&](const Square square) INLINE_LAMBDA
     {
         const uint8_t code = (blackPawns & square) ? blackPawn : whitePawn;
 

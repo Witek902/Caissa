@@ -1,6 +1,6 @@
 # CUDA Neural Network Trainer
 
-GPU trainer for Caissa's multilayer NNUE: `(32×768 + 60144 threats → 768) × 2 → pairwise CReLU → 16 → 32 → 1`, with 16 output
+GPU trainer for Caissa's multilayer NNUE: `(32×768 + 59808 threats + 4560 pawn pairs → 768) × 2 → pairwise CReLU → 16 → 32 → 1`, with 16 output
 variants selected by piece count and whether any queen is on the board. Built into the `utils` executable when CMake finds the CUDA Toolkit
 (`USE_CUDA` define, `CUDA_ARCHITECTURES native`).
 
@@ -73,9 +73,9 @@ checkpoint, the weight statistics and test position evals.
   master weights.
 - **Input factorizer** (`--factorizer on|off`, default on): a shared 768-feature block added to every king bucket during
   training. It is folded into the bucket weights once per batch for the forward pass, and when the net is packed.
-- **Threat inputs** (`backend/ThreatInputs.hpp`): a separate weight block without a factorizer, packed as int8 at
+- **Threat and pawn-pair inputs** (`backend/ThreatInputs.hpp`): a separate weight block without a factorizer, packed as int8 at
   the piece weight scale. A `TrainingEntry` holds the piece features and the offset of its threat features in
-  its batch's threat feature list, which is uploaded with the batch (96 slots reserved per position, about 3x the
+  its batch's threat feature list, which is uploaded with the batch (96 slots reserved per position, about 2x the
   average).
 - **AdamW** with decoupled weight decay on weights only: 0.0025 on the feature transformer, none on the threat
   weights and the output subnet. Feature-transformer weights are clipped to ±5, factorizer weights to ±0.99,

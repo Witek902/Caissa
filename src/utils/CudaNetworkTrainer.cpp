@@ -472,14 +472,24 @@ static bool PositionToTrainingEntry(const Position& pos, TrainingEntry& outEntry
     if (numWhiteFeatures > std::size(outEntry.whiteFeatures))
         return false;
 
-    // ThreatRecordsToFeatures writes one slot per threat, at most MaxTrainingThreatFeatures in a position that fits
-    static_assert(MaxTrainingThreatFeatures >= 8 * (std::size(TrainingEntry{}.whiteFeatures) - 2), "every position that fits must fit its threats");
+    static_assert(std::size(TrainingEntry{}.whiteFeatures) == 32, "MaxTrainingThreatFeatures is for up to 32 pieces");
     ThreatRecord threats[nn::MaxThreatRecords];
     const uint32_t numThreats = GetThreatRecords(pos, threats);
-    ASSERT(numThreats <= MaxTrainingThreatFeatures);
+    ThreatRecord pawnPairs[nn::MaxPawnPairRecords];
+    const uint32_t numPawnPairs = GetPawnPairRecords(pos, pawnPairs);
 
-    const uint32_t numWhiteThreatFeatures = ThreatRecordsToFeatures(threats, numThreats, GetThreatOrientation(pos, pos.GetSideToMove()), outThreatFeatures);
-    const uint32_t numBlackThreatFeatures = ThreatRecordsToFeatures(threats, numThreats, GetThreatOrientation(pos, pos.GetSideToMove() ^ 1), outThreatFeatures + numWhiteThreatFeatures);
+    // ThreatRecordsToFeatures writes one slot per threat, also for threats that are not features
+    ASSERT(numThreats + numPawnPairs <= MaxTrainingThreatFeatures);
+
+    const auto writeFeatures = [&](const Color perspective, uint16_t* outFeatures)
+    {
+        const ThreatOrientation orientation = GetThreatOrientation(pos, perspective);
+        uint32_t numFeatures = ThreatRecordsToFeatures(threats, numThreats, orientation, outFeatures);
+        AppendPawnPairFeatures(pawnPairs, numPawnPairs, orientation, outFeatures, numFeatures);
+        return numFeatures;
+    };
+    const uint32_t numWhiteThreatFeatures = writeFeatures(pos.GetSideToMove(), outThreatFeatures);
+    const uint32_t numBlackThreatFeatures = writeFeatures(pos.GetSideToMove() ^ 1, outThreatFeatures + numWhiteThreatFeatures);
     ASSERT(numBlackThreatFeatures == numWhiteThreatFeatures);
     UNUSED(numBlackThreatFeatures);
 

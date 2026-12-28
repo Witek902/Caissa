@@ -1,5 +1,6 @@
 #include "TestCommon.hpp"
 #include "../TrainerCommon.hpp"
+#include "../TrainingEntry.hpp"
 #include "../../backend/MoveList.hpp"
 #include "../../backend/NeuralNetworkEvaluator.hpp"
 #include "../../backend/Position.hpp"
@@ -10,6 +11,7 @@
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 #include <memory>
 #include <random>
 #include <vector>
@@ -203,6 +205,17 @@ static const char* c_testPositions[] =
     "qQqQqQqk/QqQqQqbq/qQqQqQqQ/QqQqQqQq/qQqQqQqQ/QqQqQqQq/qQqQqQBQ/QqQqQqQK w - - 0 1",
 };
 
+// Pawns on their own first rank. Their threats share indices with other pawns, so the comparisons that need
+// unique features don't use this position.
+static const char* c_firstRankPawnsPosition = "4k1pp/1P4p1/8/8/8/8/1p4P1/PP2K1PP w - - 0 1";
+
+std::vector<const char*> GetAllTestPositions()
+{
+    std::vector<const char*> positions(std::begin(c_testPositions), std::end(c_testPositions));
+    positions.push_back(c_firstRankPawnsPosition);
+    return positions;
+}
+
 // the features of a position and of its color-flipped twin are the same
 void TestSymmetry()
 {
@@ -348,7 +361,7 @@ void TestIncrementalAccumulators()
 
     uint32_t numChecks = 0, numNullMoves = 0, numDirtyParents = 0, numMirroredFromRoot = 0;
 
-    for (const char* fen : c_testPositions)
+    for (const char* fen : GetAllTestPositions())
     {
         for (uint32_t run = 0; run < 10; ++run)
         {
@@ -460,6 +473,50 @@ bool GenerateEvaluablePosition(std::mt19937& gen, Position& outPos)
 
     outPos = pos;
     return true;
+}
+
+// MaxTrainingThreatFeatures holds the threats and pawn pairs of any position with at most 32 pieces, also of one with
+// 20 pawns on neighboring files, which have the most pairs
+void TestTrainingFeatureLimit()
+{
+    const char* fens[] =
+    {
+        "QQQQQ3/PPPP4/PPPP4/PPPP4/PPPP4/PPPP4/QQQQQ3/K6k w - - 0 1",
+        "4k3/PPP5/PPP5/PPP5/PPP5/PPP5/PPPPP3/4K3 w - - 0 1",
+    };
+    for (const char* fen : fens)
+    {
+        Position pos;
+        TEST_EXPECT(pos.FromFEN(fen));
+        ThreatRecord threats[nn::MaxThreatRecords];
+        ThreatRecord pairs[nn::MaxPawnPairRecords];
+        TEST_EXPECT(GetThreatRecords(pos, threats) + GetPawnPairRecords(pos, pairs) <= MaxTrainingThreatFeatures);
+    }
+
+    // most pairs of n pawns with at most 6 on a file: file by file, by the number of pawns on the previous file
+    int32_t maxPairs[7][31];
+    std::fill(&maxPairs[0][0], &maxPairs[0][0] + 7 * 31, -1000);
+    maxPairs[0][0] = 0;
+    for (uint32_t file = 0; file < 8; ++file)
+    {
+        int32_t next[7][31];
+        std::fill(&next[0][0], &next[0][0] + 7 * 31, -1000);
+        for (int32_t previous = 0; previous <= 6; ++previous)
+            for (int32_t n = 0; n <= 30; ++n)
+                for (int32_t added = 0; added <= 6 && n + added <= 30; ++added)
+                    next[added][n + added] = std::max(next[added][n + added], maxPairs[previous][n] + added * (added - 1) / 2 + added * previous);
+        std::copy(&next[0][0], &next[0][0] + 7 * 31, &maxPairs[0][0]);
+    }
+
+    // a pawn threatens at most 2 pieces and a piece is threatened by at most 4 pawns; other pieces have 8 threats
+    int32_t maxFeatures = 0;
+    for (int32_t pawns = 0; pawns <= 30; ++pawns)
+    {
+        const int32_t pieces = 30 - pawns;
+        for (int32_t last = 0; last <= 6; ++last)
+            maxFeatures = std::max(maxFeatures, maxPairs[last][pawns] + std::min(2 * pawns, 4 * pieces) + 8 * pieces);
+    }
+    TEST_EXPECT_EQ(maxFeatures, (int32_t)MaxTrainingThreatFeatures);
 }
 
 // the inputs zeroed in saved nets are never active in a position the search evaluates
@@ -575,7 +632,8 @@ std::vector<uint16_t> GetNaivePawnPairFeatures(const Position& pos, const Color 
     {
         for (uint32_t square = 0; square < 64; ++square)
         {
-            if (pos.GetSide(color).GetPieceAtSquare(Square(square)) == Piece::Pawn)
+            // pawns on the first or last rank have no pairs
+            if (square >= 8 && square < 56 && pos.GetSide(color).GetPieceAtSquare(Square(square)) == Piece::Pawn)
                 pawns.push_back((color == perspective ? 0 : 48) + (square ^ squareFlip) - 8);
         }
     }
@@ -631,7 +689,7 @@ void CheckAgainstNaiveReference(const Position& pos)
 
 void TestNaiveReference()
 {
-    for (const char* fen : c_testPositions)
+    for (const char* fen : GetAllTestPositions())
     {
         Position pos;
         TEST_EXPECT(pos.FromFEN(fen));
@@ -639,7 +697,7 @@ void TestNaiveReference()
     }
 
     std::mt19937 gen(777);
-    for (const char* fen : c_testPositions)
+    for (const char* fen : GetAllTestPositions())
     {
         for (uint32_t game = 0; game < 5; ++game)
         {
@@ -679,4 +737,5 @@ void RunThreatInputTests()
     TestDeltasInRandomGames();
     TestIncrementalAccumulators();
     TestUnreachableInputs();
+    TestTrainingFeatureLimit();
 }

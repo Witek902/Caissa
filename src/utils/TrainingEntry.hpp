@@ -2,12 +2,15 @@
 
 #include <cstdint>
 
-// every non-king piece has at most 8 threats, and positions with more than 32 pieces are skipped
-static constexpr uint32_t MaxTrainingThreatFeatures = 8 * 30;
+// Threat features (pawn pairs included) per perspective of a position with at most 32 pieces; positions with more are
+// skipped. The maximum over all pawn counts is at 20 pawns: 130 pairs and 40 threats by them, and 8 threats by each of the
+// 10 other pieces.
+static constexpr uint32_t MaxTrainingThreatFeatures = 130 + 40 + 8 * 10;
+static_assert(MaxTrainingThreatFeatures <= 255, "TrainingEntry::numThreatFeatures is 8-bit");
 
 // Threat feature slots per position in a batch's threat feature list (both perspectives). A batch
 // overflows only if its positions average more than 48 threat features per perspective; training
-// positions average 15.
+// positions average 25.
 static constexpr uint32_t TrainingThreatFeatureBudget = 2 * 48;
 
 struct TrainingEntry
