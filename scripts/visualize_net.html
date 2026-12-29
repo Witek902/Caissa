@@ -142,18 +142,20 @@
 const HEADER_SIZE       = 64;
 const NUM_KING_BUCKETS  = 32;
 const NUM_INPUTS        = NUM_KING_BUCKETS * 12 * 64; // 24576
-const NUM_THREAT_INPUTS = 60144;
+const NUM_PAWN_PAIRS    = 96 * 95 / 2;                // 4560
 const L1_SIZE           = 16;
 const L2_SIZE           = 32;
 
-// Output subnet count and threat input count of each supported version. Version 17 splits every
-// piece count bucket by "any queen on the board", version 18 adds the threat inputs.
+// Output subnet count and size of the threat weight block of each supported version. Version 17 splits every
+// piece count bucket by "any queen on the board", version 18 adds the threat inputs, version 19 replaces the
+// threats between two pawns with pawn pairs, stored after the other threats.
 const VERSION_LAYOUTS = {
   13: { variants: 8,  threats: 0 },
   14: { variants: 8,  threats: 0 },
   15: { variants: 8,  threats: 0 },
   17: { variants: 16, threats: 0 },
-  18: { variants: 16, threats: NUM_THREAT_INPUTS },
+  18: { variants: 16, threats: 60144 },
+  19: { variants: 16, threats: 59808 + NUM_PAWN_PAIRS, pawnPairs: true },
 };
 
 // The accumulator width (AccumulatorSize) differs between nets and is set from the loaded file.
@@ -252,7 +254,7 @@ const THREAT_PIECE_LABELS = ["wP","wN","wB","wR","wQ","bP","bN","bB","bR","bQ"];
 
 // slot of each victim type (P N B R Q) inside an attacker type's block, -1 if the pair is not a feature
 const VICTIM_SLOT = [
-  [0, 1, -1, 2, -1],   // pawn
+  [0, 1, -1, 2, -1],   // pawn, see initThreatTables
   [0, 1,  2, 3,  4],   // knight
   [0, 1,  2, 3, -1],   // bishop
   [0, 1,  2, 3, -1],   // rook
@@ -289,7 +291,10 @@ function emptyBoardAttacks(type, color, from) {
   return out.sort((a, b) => a - b);
 }
 
-(function initThreatTables() {
+function initThreatTables(pawnPairs) {
+  VICTIM_SLOT[0] = pawnPairs ? [-1, 0, -1, 1, -1] : [0, 1, -1, 2, -1];
+  NUM_VICTIM_SLOTS[0] = pawnPairs ? 2 : 3;
+  THREAT_BLOCKS.length = 0;
   let blockStart = 0;
   for (let ac = 0; ac < 2; ac++) {
     for (let at = 0; at < 5; at++) {
@@ -317,8 +322,20 @@ function emptyBoardAttacks(type, color, from) {
       blockStart += 2 * NUM_VICTIM_SLOTS[at] * numPairs;
     }
   }
-  if (blockStart !== NUM_THREAT_INPUTS) throw new Error(`threat tables have ${blockStart} features`);
-})();
+  if (blockStart + (pawnPairs ? NUM_PAWN_PAIRS : 0) !== NUM_THREATS)
+    throw new Error(`threat tables have ${blockStart} features`);
+
+  THREAT_BLOCKS.forEach(initThreatBlock);
+  if (pawnPairs) {
+    // [own, own], [own, enemy], [enemy, enemy]
+    for (const [a, v] of [[0, 0], [0, 5], [5, 5]]) {
+      const block = { attacker: a, victim: v, pawnPair: true, base: blockStart };
+      THREAT_BLOCK_INDEX[a][v] = THREAT_BLOCKS.length;
+      THREAT_BLOCKS.push(block);
+      initPawnPairBlock(block);
+    }
+  }
+}
 
 // Feature of the threat onto the k-th target, or -1 when the slot is unused: the threat back is the
 // feature, or the threat cannot occur (a pawn on the first or last rank). The trainer zeroes those rows.
@@ -332,24 +349,45 @@ function threatFeature(block, from, k) {
 // Features of each block with their victim square and the victim's offset from the attacker
 // (off = (dy + 7) * 15 + dx + 7), and how many features share each square and each offset.
 const OFFSETS = 15 * 15;
-for (const block of THREAT_BLOCKS) {
-  const features = [], to = [], off = [];
+function setBlockFeatures(block, list) {
+  block.features = Int32Array.from(list, (e) => e.feature);
+  block.to = Uint8Array.from(list, (e) => e.to);
+  block.off = Uint8Array.from(list, (e) => ((e.to >> 3) - (e.from >> 3) + 7) * 15 + (e.to & 7) - (e.from & 7) + 7);
   block.victimCount = new Uint16Array(64);
   block.offsetCount = new Uint16Array(OFFSETS);
+  for (const t of block.to) block.victimCount[t]++;
+  for (const o of block.off) block.offsetCount[o]++;
+}
+
+function initThreatBlock(block) {
+  const list = [];
   for (let from = 0; from < 64; from++) {
-    const targets = THREAT_TARGETS[block.attacker][from];
-    for (let k = 0; k < targets.length; k++) {
+    THREAT_TARGETS[block.attacker][from].forEach((to, k) => {
       const feature = threatFeature(block, from, k);
-      if (feature < 0) continue;
-      const t = targets[k], o = ((t >> 3) - (from >> 3) + 7) * 15 + (t & 7) - (from & 7) + 7;
-      features.push(feature); to.push(t); off.push(o);
-      block.victimCount[t]++; block.offsetCount[o]++;
+      if (feature >= 0) list.push({ feature, from, to });
+    });
+  }
+  setBlockFeatures(block, list);
+}
+
+// Two pawns on the same or adjacent files (nn::GetPawnPairFeatureIndex). A pair of the same color is listed
+// both ways round, so that the board and the star show it from either pawn.
+function initPawnPairBlock(block) {
+  const list = [];
+  const pawnId = (piece, sq) => (piece === 0 ? 0 : 48) + sq - 8;
+  for (let from = 8; from < 56; from++) {
+    for (let to = 8; to < 56; to++) {
+      const a = pawnId(block.attacker, from), b = pawnId(block.victim, to);
+      if (from === to || Math.abs((from & 7) - (to & 7)) > 1) continue;
+      const lo = Math.min(a, b), hi = Math.max(a, b);
+      list.push({ feature: block.base + hi * (hi - 1) / 2 + lo, from, to });
     }
   }
-  block.features = Int32Array.from(features);
-  block.to = Uint8Array.from(to);
-  block.off = Uint8Array.from(off);
+  setBlockFeatures(block, list);
 }
+
+const threatBlockName = (block) =>
+  `${THREAT_PIECE_LABELS[block.attacker]} ${block.pawnPair ? "+" : "→"} ${THREAT_PIECE_LABELS[block.victim]}`;
 
 // ---- Color mapping: blue (neg) -> black (0) -> red (pos) ----
 // Both ramps have equal CIE L* at equal |w|, and L* is linear in the mapped magnitude.
@@ -402,7 +440,7 @@ function parseNet(buffer) {
   const layout = VERSION_LAYOUTS[version];
   if (!layout) {
     throw new Error(`Unsupported network version ${version}; this viewer reads the multilayer ` +
-                    `layout of versions 13 to 15, 17 and 18.`);
+                    `layout of versions 13 to 15 and 17 to 19.`);
   }
 
   const acc = accumulatorSizeFromFile(buffer.byteLength, layout.variants, layout.threats);
@@ -412,6 +450,7 @@ function parseNet(buffer) {
                     (headerAcc !== 0 ? ` with accumulator size ${headerAcc}.` : "."));
   }
   setLayout(acc, layout.variants, layout.threats);
+  if (layout.threats) initThreatTables(!!layout.pawnPairs);
   TRACE_MAX.acc = ACC_SIZE - 1;
 
   const needed = VARIANTS_OFF + NUM_VARIANTS * VARIANT_STRIDE;
@@ -637,7 +676,7 @@ function paintThreatCell(data, W, x0, y0, L, means, tone) {
 // tooltip for the point (lx, ly) relative to the top-left corner of a block
 function threatCellHit(n, block, L, means, lx, ly) {
   const select = { layer: "acc", index: n };
-  const lines = [...neuronLines(n), ["threat", `${THREAT_PIECE_LABELS[block.attacker]} → ${THREAT_PIECE_LABELS[block.victim]}`]];
+  const lines = [...neuronLines(n), [block.pawnPair ? "pawn pair" : "threat", threatBlockName(block)]];
   const none = (extra) => ({ select, lines: [...lines, ...extra], raw: 0, val: 0, noVal: true });
   const mean = (m, count, extra) => Number.isNaN(m) ? none([...extra, ["features", "none"]]) :
     { select, lines: [...lines, ...extra, ["features", count]], raw: m, val: m / Q_ACC_W, mean: true };
@@ -998,8 +1037,12 @@ const vp = new Viewport(els.stage, els.tooltip);
 vp.onSelect = (sel) => setSelection(sel);
 
 for (let i = 0; i < NUM_KING_BUCKETS; i++) els.bucket.add(new Option("king bucket " + i, i));
-THREAT_BLOCKS.forEach((b, i) =>
-  els.threatType.add(new Option(`${THREAT_PIECE_LABELS[b.attacker]} → ${THREAT_PIECE_LABELS[b.victim]}`, i)));
+
+function fillThreatOptions() {
+  els.threatType.length = 0;
+  THREAT_BLOCKS.forEach((b, i) => els.threatType.add(new Option(threatBlockName(b), i)));
+  state.threatBlock = 0;
+}
 
 // The variant is the piece count bucket min(pieces / 4, 7), kings excluded; with 16 variants
 // it is doubled and the odd variants are for positions with a queen on the board.
@@ -1114,7 +1157,8 @@ function updateContextUI() {
         "columns = victim. Set the neuron here, with Trace, or by clicking a neuron in another tab. ";
     els.legend.innerHTML = "<b>threats:</b> " + layout + "Board = mean weight of the threats by the square of " +
       "the attacked piece (grey = no feature). Star = mean weight by where the victim is relative to the " +
-      "attacker (gold, in the middle). Colors and squares are seen from the perspective, like the piece " +
+      "attacker (gold, in the middle). Pawn pairs (wP + bP) are any two pawns on the same or adjacent " +
+      "files, seen from the first pawn. Colors and squares are seen from the perspective, like the piece " +
       "inputs: w = its side, its king on files a&ndash;d. The color scale ends at the 99th percentile " +
       "of all such means.";
   } else if (state.view === "l1") {
@@ -1215,6 +1259,7 @@ els.file.addEventListener("change", (e) => {
         `L1/L2/L3 max|w| <b>${net.l1MaxAbs}/${net.l2MaxAbs}/${net.l3MaxAbs}</b> &middot; ` +
         `parsed in ${ms} ms`;
       fillVariantOptions();
+      fillThreatOptions();
       state.neuron = 0; els.neuron.value = 0; els.neuron.max = ACC_SIZE - 1;
       for (const b of els.tabs.children) {
         b.hidden = !net.thrI8 && (b.dataset.view === "thr" || b.dataset.view === "thrn");

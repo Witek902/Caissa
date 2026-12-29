@@ -90,11 +90,12 @@ Caissa consistently ranks among the top chess engines on major rating lists:
 
 ### Architecture
 
-`(32×768 + 60144 threats → 768) × 2 → 16 → 32 → 1` — dual-perspective feature transformer (one accumulator per king side),
-32 king buckets, 768 piece features per perspective (12 piece types × 64 squares) plus 60,144 threat features, followed by a small multilayer output network.
+`(32×768 + 59808 threats + 4560 pawn pairs → 768) × 2 → 16 → 32 → 1` — dual-perspective feature transformer (one accumulator per king side),
+32 king buckets, 768 piece features per perspective (12 piece types × 64 squares) plus 59,808 threat and 4,560 pawn-pair features, followed by a small multilayer output network.
 
 - **Features**: absolute piece coordinates with horizontal symmetry
-- **Threat Inputs**: one feature per non-king piece attacking or defending another non-king piece, indexed by both pieces and both squares; int8 weights summed into a separate threat accumulator per perspective, updated incrementally from the threats each move changes
+- **Threat Inputs**: one feature per non-king piece attacking or defending another non-king piece (except pawn against pawn), indexed by both pieces and both squares; int8 weights summed into a separate threat accumulator per perspective, updated incrementally from the threats each move changes
+- **Pawn-Pair Inputs**: one feature per pair of pawns of any colors on the same or adjacent files; their weights are part of the threat accumulator
 - **Feature Transformer**: 768 neurons per perspective, int16 piece weights, incrementally updated; the threat accumulator is added before the activation
 - **Pairwise Activation**: the two halves of each accumulator are clipped and multiplied together, giving 384 values per perspective
 - **Output Network**: `768 → 16 → 32 → 1`, int8 weights and clipped ReLU in the hidden layers; 16 variants of the whole output network, selected by piece count and queen presence
